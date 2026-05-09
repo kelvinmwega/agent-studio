@@ -14,16 +14,16 @@ The shipped opinions, with their origins:
 
 | Opinion | Where it lives | Why |
 |---|---|---|
-| **API envelope pattern** (`{ data, error, meta }`) | `senior-backend-engineer.md`, `tech-lead.md` | Consistent error handling, predictable client code, easier global filters. |
-| **No `any` types** | All engineering agents | An `any` in a resolver propagates to every consumer of that response. Strict types catch real bugs at compile time. |
-| **Co-located tests** | `.claude/rules/testing.md` | Tests next to source survive refactors and renames; separate `__tests__/` directories drift and rot. |
-| **Semantic RTL queries** (`getByRole` first, `getByTestId` last) | `.claude/rules/testing.md`, `senior-frontend-engineer.md` | Tests that mirror how users (and assistive tech) actually find elements catch regressions in accessibility, not just markup. |
-| **Server-first rendering** (RSC default, `'use client'` only when needed) | `senior-frontend-engineer.md` | Smaller bundles, less hydration cost, fewer hydration mismatches. |
-| **Structured logging at boundaries** | `senior-backend-engineer.md` | The 2 a.m. incident debugger shouldn't have to grep `console.log`. |
-| **Pillar-aware architectural routing** (8 pillars, security has no escape hatch) | `delivery-orchestrator.md`, `docs/reviews/ARCHITECTURAL-ROUTING-POLICY-DESIGN.md` | Closed a recurring failure mode: orchestrators making security-adjacent calls that should have routed to the Solutions Architect. |
-| **Co-signed contracts between agents** (TDR shape, fix-list shape, task envelope) | `solutions-architect.md`, `tech-lead.md`, workflow skills | Specialists need first-class structured inputs (`pillars`, `driftSurfaces`, `gotchas`, `qualityBar`, `adversarialCases`), not free-form `notes` blobs. The retrospectives in `.artery/retrospectives/clustering-refactor.md` and `vehicle-search.md` show what happens when context collapses into prose. |
-| **Patterns are first-class artefacts** (`.artery/patterns/*.json`) | `task-breakdown.md`, `retrospective.md` | Every pattern records `gotchas` that future tasks inherit verbatim and a `qualityChecklist` that becomes additional ACs. Lessons that aren't structured don't reach the next delivery. |
-| **British English** | All agent prompts | One studio voice; pick yours and stay consistent. |
+| **API envelope pattern** (`{ data, error, meta }`) | [`.claude/agents/senior-backend-engineer.md`](../.claude/agents/senior-backend-engineer.md), [`.claude/agents/tech-lead.md`](../.claude/agents/tech-lead.md) | Consistent error handling, predictable client code, easier global filters. |
+| **No `any` types** | All engineering agents (see [`.claude/agents/`](../.claude/agents/)) | An `any` in a resolver propagates to every consumer of that response. Strict types catch real bugs at compile time. |
+| **Co-located tests** | [`.claude/rules/testing.md`](../.claude/rules/testing.md) | Tests next to source survive refactors and renames; separate `__tests__/` directories drift and rot. |
+| **Semantic RTL queries** (`getByRole` first, `getByTestId` last) | [`.claude/rules/testing.md`](../.claude/rules/testing.md), [`.claude/agents/senior-frontend-engineer.md`](../.claude/agents/senior-frontend-engineer.md) | Tests that mirror how users (and assistive tech) actually find elements catch regressions in accessibility, not just markup. |
+| **Server-first rendering** (RSC default, `'use client'` only when needed) | [`.claude/agents/senior-frontend-engineer.md`](../.claude/agents/senior-frontend-engineer.md) | Smaller bundles, less hydration cost, fewer hydration mismatches. |
+| **Structured logging at boundaries** | [`.claude/agents/senior-backend-engineer.md`](../.claude/agents/senior-backend-engineer.md) | The 2 a.m. incident debugger shouldn't have to grep `console.log`. |
+| **Pillar-aware architectural routing** (8 pillars, security has no escape hatch) | [`.claude/agents/delivery-orchestrator.md`](../.claude/agents/delivery-orchestrator.md), [`docs/reviews/ARCHITECTURAL-ROUTING-POLICY-DESIGN.md`](./reviews/ARCHITECTURAL-ROUTING-POLICY-DESIGN.md) | Closed a recurring failure mode: orchestrators making security-adjacent calls that should have routed to the Solutions Architect. |
+| **Co-signed contracts between agents** (TDR shape, fix-list shape, task envelope) | [`.claude/agents/solutions-architect.md`](../.claude/agents/solutions-architect.md), [`.claude/agents/tech-lead.md`](../.claude/agents/tech-lead.md), [`.claude/commands/workflow/`](../.claude/commands/workflow/) | Specialists need first-class structured inputs (`pillars`, `driftSurfaces`, `gotchas`, `qualityBar`, `adversarialCases`), not free-form `notes` blobs. The retrospectives in [`.artery/retrospectives/clustering-refactor.md`](../.artery/retrospectives/clustering-refactor.md) and [`.artery/retrospectives/vehicle-search.md`](../.artery/retrospectives/vehicle-search.md) show what happens when context collapses into prose. |
+| **Patterns are first-class artefacts** (`.artery/patterns/*.json`) | [`.claude/commands/workflow/task-breakdown.md`](../.claude/commands/workflow/task-breakdown.md), [`.claude/commands/workflow/retrospective.md`](../.claude/commands/workflow/retrospective.md) | Every pattern records `gotchas` that future tasks inherit verbatim and a `qualityChecklist` that becomes additional ACs. Lessons that aren't structured don't reach the next delivery. |
+| **British English** | All agent prompts (see [`.claude/agents/`](../.claude/agents/)) | One studio voice; pick yours and stay consistent. |
 
 There are more. Read the agent prompts with the `Rules & Guardrails` sections in mind — those are the operational opinions.
 
@@ -58,7 +58,7 @@ When you edit, **leave the failure-mode comments in place.** "We added this rule
 
 ### 2. Workflow skills — replace them
 
-`.claude/commands/workflow/*` are the orchestration phases (`explore`, `task-breakdown`, `execute-task`, `verify-spec`, `retrospective`, `resume`). Each is a self-contained skill.
+`.claude/commands/workflow/*` are the orchestration phases. The shipped set includes `explore`, `task-breakdown`, `execute-task`, `tdd`, `verify-spec`, `retrospective`, and `resume` — each a self-contained skill. (Run `ls .claude/commands/workflow/` to see what's currently there; the set evolves.)
 
 If you don't run TDD-first or you hate Shape Up's pitch format, the skills are yours to rewrite. The Delivery Orchestrator references them by name, so as long as you keep the names (or update the orchestrator's references), the engine continues to work.
 
@@ -66,7 +66,7 @@ If you don't run TDD-first or you hate Shape Up's pitch format, the skills are y
 
 `.artery/patterns/*.json` files are pattern definitions matched at task-breakdown time. The shipped patterns came from the framework authors' deliveries and may or may not apply to your stack.
 
-- **Delete patterns** that don't match your work. They will only mis-match feature briefs.
+- **Delete patterns** that don't match your work. They will only mismatch feature briefs.
 - **Add patterns** as your retrospectives generate them. The retrospective skill writes new patterns when the threshold (`learning.patternCreationThreshold` in `.artery/config.json`) is met.
 - **Edit pattern `gotchas` and `qualityChecklist`** — those are the operational lessons that flow into every implementing task.
 
