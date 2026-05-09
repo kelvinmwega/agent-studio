@@ -19,6 +19,11 @@ echo "Repo : $REPO_DIR"
 echo "Target: $CLAUDE_DIR"
 echo ""
 
+# Ensure the Claude config root exists. First-time installs (or a freshly
+# uninstalled Claude Code) won't have ~/.claude yet, and ln -s will fail if
+# the parent doesn't exist — set -e then leaves the install half-done.
+mkdir -p "$CLAUDE_DIR"
+
 # .claude subdirectories — source is $REPO_DIR/.claude/<dir>
 for dir in "${DIRS[@]}"; do
   src="$REPO_DIR/.claude/$dir"
@@ -37,6 +42,12 @@ for dir in "${DIRS[@]}"; do
   if [ -d "$dest" ]; then
     echo "  RM    $dest"
     rm -rf "$dest"
+  elif [ -e "$dest" ]; then
+    # Regular file (or other non-directory) at the target path. Refuse to
+    # silently delete — surface the conflict so the user can back it up.
+    echo "  ERROR $dir — $dest exists as a non-directory file" >&2
+    echo "        Move or remove it manually, then re-run this script." >&2
+    exit 1
   fi
 
   echo "  LINK  $dest → $src"
@@ -53,6 +64,10 @@ elif [ -d "$artery_src" ]; then
   if [ -d "$artery_dest" ]; then
     echo "  RM    $artery_dest"
     rm -rf "$artery_dest"
+  elif [ -e "$artery_dest" ]; then
+    echo "  ERROR .artery — $artery_dest exists as a non-directory file" >&2
+    echo "        Move or remove it manually, then re-run this script." >&2
+    exit 1
   fi
   echo "  LINK  $artery_dest → $artery_src"
   ln -s "$artery_src" "$artery_dest"

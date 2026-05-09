@@ -74,8 +74,4 @@ Run `/hooks` inside Claude Code to confirm all events are registered.
 
 ## Audit log
 
-`scripts/audit-log.sh` writes to `.claude/logs/audit.log`. This directory is created automatically. Add it to `.gitignore` if you don't want logs committed:
-
-```
-.claude/logs/
-```
+`scripts/audit-log.sh` writes to `.claude/logs/audit.log`. This directory is created automatically and is already ignored by the repo's `.gitignore` (`.claude/logs/*`), so audit logs are not committed by default. If you want logs committed (e.g., for compliance auditing), edit `.gitignore` to remove that rule.

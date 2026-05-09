@@ -152,9 +152,11 @@ mode_check() {
     local hits
     # grep exits 1 on no matches; we don't want pipefail to kill us, so capture
     # the count via wc -l on grep's output and tolerate a zero-match exit.
+    # LICENSE is excluded — the copyright holder is hard-coded, not templated.
     hits=$( { grep -rIl --exclude-dir=.git \
               --exclude=".env" --exclude=".env.example" \
               --exclude="setup.sh" --exclude="memory.sh" \
+              --exclude="LICENSE" \
               -F "{{${ph}}}" "${REPO_ROOT}" 2>/dev/null || true; } | wc -l | xargs )
     if [[ "${hits}" -gt 0 ]]; then
       err "  {{${ph}}} still present in ${hits} file(s)"
@@ -170,6 +172,24 @@ mode_check() {
 }
 
 mode_reset() {
+  log "⚠️  --reset is a BEST-EFFORT tool."
+  log "   It greps the tree for the values you substituted at setup time and"
+  log "   replaces them with placeholders. If a value is short or coincides with"
+  log "   prose elsewhere in the repo (e.g. your studio handle is also a"
+  log "   common word), reset will over-substitute."
+  log ""
+  log "   For accurate restoration before committing template changes, prefer:"
+  log "     git checkout HEAD -- .   (if you haven't committed substitutions)"
+  log "     git revert <commit>      (if you have)"
+  log ""
+  if [[ "${INTERACTIVE}" -eq 1 ]]; then
+    printf "Continue with best-effort reset? [y/N] " >&2
+    read -r confirm
+    case "${confirm}" in
+      y|Y|yes|YES) ;;
+      *) log "Aborted."; exit 0 ;;
+    esac
+  fi
   log "Resetting templated values back to placeholders..."
   if [[ ! -f "${STATE_FILE}" ]]; then
     err "No setup state file at ${STATE_FILE}. Was setup ever run?"
@@ -180,8 +200,11 @@ mode_reset() {
     val=$(grep -E "\"${ph}\":" "${STATE_FILE}" | sed -E "s/.*\"${ph}\": ?\"([^\"]*)\".*/\1/" || true)
     if [[ -n "${val}" ]]; then
       log "  reverting '${val}' → {{${ph}}}"
+      # LICENSE is excluded — the copyright holder is hard-coded, never
+      # templated, so reset must not rewrite it.
       { grep -rIlF "${val}" "${REPO_ROOT}" \
-          --exclude-dir=.git --exclude=".env" --exclude=".setup-state.json" 2>/dev/null || true; } \
+          --exclude-dir=.git --exclude=".env" --exclude=".setup-state.json" \
+          --exclude="LICENSE" 2>/dev/null || true; } \
         | while read -r f; do
             [[ -z "${f}" ]] && continue
             sed_inplace "s|${val}|{{${ph}}}|g" "${f}"
@@ -190,6 +213,7 @@ mode_reset() {
   done
   rm -f "${STATE_FILE}"
   log "Reset complete. Run ./scripts/setup.sh again to re-template."
+  log "Tip: run \`git status\` and inspect the diff before committing."
   exit 0
 }
 
@@ -272,8 +296,9 @@ mode_setup() {
   for ph in "${PH_KEYS[@]}"; do
     local val; val="$(ph_get "${ph}")"
     # Tolerate "no match" exit from grep so an unused placeholder doesn't kill us.
+    # LICENSE is excluded — the copyright holder is hard-coded, not templated.
     { grep -rIlF "{{${ph}}}" . \
-        --exclude-dir=.git --exclude=".env" 2>/dev/null || true; } \
+        --exclude-dir=.git --exclude=".env" --exclude="LICENSE" 2>/dev/null || true; } \
       | while read -r f; do
           [[ -z "${f}" ]] && continue
           sed_inplace "s|{{${ph}}}|${val}|g" "${f}"

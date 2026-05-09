@@ -18,6 +18,8 @@ Scaffold type: $ARGUMENTS
 
 Generate the complete file structure for a new feature:
 
+Tests are **co-located** with the source they cover (per `.claude/rules/testing.md`) — do not generate a separate `__tests__/` directory.
+
 ```
 src/
 ├── app/<name>/
@@ -27,14 +29,14 @@ src/
 │   └── layout.tsx            # (if needed) feature-specific layout
 ├── components/<name>/
 │   ├── <Name>List.tsx        # List/table component
+│   ├── <Name>List.test.tsx   # Co-located component test
 │   ├── <Name>Form.tsx        # Create/edit form
+│   ├── <Name>Form.test.tsx   # Co-located component test
 │   ├── <Name>Detail.tsx      # Detail view
 │   └── <Name>Actions.tsx     # Action buttons (delete, edit, etc.)
 ├── actions/<name>.ts         # Server Actions (create, update, delete)
-├── lib/validators/<name>.ts  # Zod schemas
-└── __tests__/<name>/
-    ├── <name>.test.ts        # Unit tests
-    └── <Name>Form.test.tsx   # Component tests
+├── actions/<name>.test.ts    # Co-located action test
+└── lib/validators/<name>.ts  # Zod schemas (test only if logic non-trivial)
 ```
 
 Each file includes:
@@ -49,20 +51,22 @@ Each file includes:
 
 For NestJS projects:
 
+Tests are **co-located** — the same convention as the frontend scaffold.
+
 ```
 src/<name>/
 ├── <name>.module.ts           # NestJS module
 ├── <name>.service.ts          # Business logic
+├── <name>.service.spec.ts     # Co-located service test
 ├── <name>.controller.ts       # REST controller (if REST)
+├── <name>.controller.spec.ts  # Co-located controller test
 ├── <name>.resolver.ts         # GraphQL resolver (if GraphQL)
+├── <name>.resolver.spec.ts    # Co-located resolver test
 ├── dto/
 │   ├── create-<name>.dto.ts   # Create DTO with class-validator
 │   └── update-<name>.dto.ts   # Update DTO (Partial)
-├── entities/
-│   └── <name>.entity.ts       # Prisma model type
-└── __tests__/
-    ├── <name>.service.spec.ts
-    └── <name>.controller.spec.ts
+└── entities/
+    └── <name>.entity.ts       # Prisma model type
 ```
 
 ### `project <name> <stack>` — Full Project Scaffold

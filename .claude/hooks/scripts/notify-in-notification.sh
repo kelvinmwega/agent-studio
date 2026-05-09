@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Hook: notify-on-notification.sh
+# Hook: notify-in-notification.sh
 # Event:   Notification
 # Matcher: (none — fires on all subtypes: idle_prompt, permission_prompt,
 #           elicitation_dialog, auth_success)
@@ -13,8 +13,7 @@ set -euo pipefail
 # Read the notification payload from stdin
 INPUT=$(cat 2>/dev/null || true)
 
-# Extract subtype and message from the event payload
-SUBTYPE=$(echo "$INPUT" | jq -r '.hook_event_name // "Notification"' 2>/dev/null || echo "Notification")
+# Extract message from the event payload (subtype is read inline in the case below).
 MESSAGE=$(echo "$INPUT" | jq -r '.message // empty' 2>/dev/null || true)
 
 # Map subtypes to human-readable titles and urgency hints

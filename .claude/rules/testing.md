@@ -73,14 +73,19 @@ describe('UserService', () => {
 
 ## React Testing Library
 
-- Query elements with `data-testid` attributes — not CSS classes or element IDs:
+- Prefer **semantic queries** in this priority order: `getByRole` › `getByLabelText` › `getByText` › `getByDisplayValue` › `getByAltText` › `getByTitle` › `getByTestId`. Reach for `getByTestId` only when no semantic query is viable (e.g., a presentational element with no accessible name).
   ```tsx
-  // ✅
-  screen.getByTestId('submit-button')
-  
+  // ✅ — maps to how a real user (or assistive tech) finds the element
+  screen.getByRole('button', { name: 'Submit' })
+  screen.getByLabelText('Email address')
+
+  // ⚠️ — acceptable only when semantic queries can't reach it
+  screen.getByTestId('progress-bar-track')
+
   // ❌ — fragile, couples tests to style
   document.querySelector('.btn-primary')
   ```
+  This priority is the same one used in `.claude/commands/review/test-plan.md` and the `senior-frontend-engineer` agent prompt — keep them in sync if you edit either.
 - Use `getBy*` when the element must exist; `queryBy*` when checking absence; `findBy*` for async
 - Assert on what the user sees, not component state: `expect(screen.getByText('Success')).toBeInTheDocument()`
 - Wrap async interactions in `await userEvent.click(...)` — not `fireEvent` for multi-step flows
