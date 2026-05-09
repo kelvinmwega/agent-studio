@@ -1,0 +1,69 @@
+{
+  "name": "flat-config-gitignore-style-lint",
+  "version": 1,
+  "description": "Depth-resistant boundary-import lint for ESLint 9.x flat config — gitignore-style globs that match path components anywhere in the specifier, not depth-enumerated relative-path patterns",
+  "matchSignals": [
+    "eslint.config.mjs",
+    "flat config",
+    "no-restricted-imports",
+    "boundary lint",
+    "monorepo boundary",
+    "cross-surface import",
+    "depth-resistant",
+    "gitignore-style pattern",
+    "§6.2 IP"
+  ],
+  "typicalTasks": [
+    {
+      "title": "Replace depth-enumerated relative patterns with gitignore-style globs",
+      "agent": "senior-devops-engineer",
+      "complexity": "S",
+      "notes": "Migrate from `'../../api/**', '../../../api/**', '../../../../api/**'` enumeration to two depth-agnostic forms covering both specifier shapes: `'**/apps/api/**'` (matches any path component) and `'apps/api/**'` (matches bare-package-style imports). ESLint 9.x's flat-config no-restricted-imports rule accepts gitignore-style patterns directly. WARNING — Pattern gotcha: enumerating `..` depths is a tooling smell — patterns drift as the directory tree deepens, and the gap is silent. The depth-agnostic form is the only correct shape for a multi-surface boundary lint."
+    },
+    {
+      "title": "Per-file overrides for legitimate cross-surface reads",
+      "agent": "senior-devops-engineer",
+      "complexity": "S",
+      "notes": "Some compile-time reads across the boundary are legitimate (pure data modules, decorator-free, no transitive runtime deps — e.g. seed-data TS modules read at compile time by FE). Allow-list these via per-file overrides in the flat config: `{ files: ['apps/web/.../<file>.tsx'], rules: { 'no-restricted-imports': 'off' } }`. Document the rationale in a comment block adjacent to the override."
+    },
+    {
+      "title": "Fixture suite — varied-depth violation cases",
+      "agent": "senior-devops-engineer",
+      "complexity": "M",
+      "notes": "Add fixtures at depths 3/4/5/6/7 levels deep (or whatever range covers your project's actual + projected directory depth). Each fixture imports across the boundary; the lint must produce the expected error. Run as a CI check: any silent pass at any depth is the smoking gun for a depth-enumerated pattern. Foodie-Social's `tools/eslint-fixtures/` shipped 7 fixture cases (3-7 level depths × 2 specifier shapes) with all 7 passing."
+    },
+    {
+      "title": "Wave-end gate-check inclusion",
+      "agent": "senior-devops-engineer",
+      "complexity": "S",
+      "notes": "Add the boundary-lint fixture suite to the wave-end gate-check protocol. Before declaring the §6.2 IP gate green at wave close, run the fixture suite. All fixtures must produce the expected lint error. Any pass = depth bound has been silently exceeded by production code."
+    }
+  ],
+  "typicalWaves": 1,
+  "gotchas": [
+    "Depth enumeration is a silent failure mode. A 4-level enumeration passes lint on a 6-level violation without any indication that the rule's intent was bypassed. The bug surfaces only when an engineer notices and reports — Foodie-Social Wave 2's OBS-019 is the canonical example.",
+    "Two specifier shapes need two patterns. Bare-package-style (`from '@morsel/api/...'`) and forward-relative (`from '../../../apps/api/...'`) both need coverage. The gitignore-style glob `**/apps/api/**` matches the relative form; `apps/api/**` matches the bare form. Skipping either leaves a gap.",
+    "Per-file overrides are a feature, not a smell — when used deliberately. Pure data modules (decorator-free, no transitive runtime deps — e.g. seed lists) can legitimately be read across the boundary at compile time. Allow-list them explicitly with a comment block explaining the rationale. Without per-file overrides, the lint becomes a blunt instrument that engineers route around.",
+    "ESLint 9.x flat config syntax differs from legacy. `eslint.config.mjs` is array-of-config-objects; `no-restricted-imports` configuration is `rules: { 'no-restricted-imports': ['error', { patterns: [...] }] }`. Patterns are gitignore-style by default in ESLint 9.x — no special syntax needed.",
+    "Fixture-test protection is non-optional. Without fixtures, the lint config is unverifiable — you cannot tell at PR time whether the rule still catches what it's supposed to. The fixture suite is the regression net for the §6.2 IP claim."
+  ],
+  "qualityChecklist": [
+    "Boundary-lint patterns are gitignore-style globs (depth-agnostic), not `..`-chain enumerations",
+    "Both specifier shapes (relative and bare-package) are covered by patterns",
+    "Per-file overrides for legitimate cross-surface reads are documented inline",
+    "Fixture suite covers depths above any production code's actual depth",
+    "Fixture suite runs in CI as part of the §6.2 IP gate"
+  ],
+  "learnedFrom": [
+    {
+      "feature": "foodie-social-wave-2",
+      "project": "foodie-social",
+      "pr": null,
+      "date": "2026-05-06"
+    }
+  ],
+  "candidate": true,
+  "candidateNote": "Single-source pattern (Foodie-Social Wave 2 — fix-007 over OBS-019). Lifts to a full pattern when a second monorepo with a multi-surface boundary commitment adopts the depth-resistant form. New monorepos should adopt this from the start; existing monorepos with depth-enumerated patterns should migrate at the first surface that deepens past the enumerated bound (or, ideally, before).",
+  "createdAt": "2026-05-06",
+  "updatedAt": "2026-05-06"
+}

@@ -1,0 +1,109 @@
+{
+  "name": "architectural-routing-closure",
+  "version": 1,
+  "description": "Orchestrator-side process pattern — a clustered set of architectural observations resolves end-to-end through a TDR-driven loop with named outputs at each step (detect → SA dispatch → TDR commit on feature branch → state.decisions[] entry with pillars + driftSurfaces → fix task implements TDR + updates drift surfaces in same commit → cross-reference fix SHA back into state.decisions.implementedBy)",
+  "matchSignals": [
+    "architectural decision",
+    "TDR",
+    "Technical Decision Record",
+    "schema cluster",
+    "generative architectural call",
+    "delivery advisory mode",
+    "routing policy",
+    "drift surfaces",
+    "pillars",
+    "decisions array",
+    "OBS cluster"
+  ],
+  "typicalTasks": [
+    {
+      "title": "Detect cluster as generative — multiple OBS, multiple viable options",
+      "agent": "delivery-orchestrator",
+      "complexity": "S",
+      "notes": "When 2+ architectural observations cluster around the same architectural unit (a schema posture, an auth flow, a caching strategy), check whether the cluster is generative (multiple viable options with non-obvious tradeoffs) or reactive (observation dictates the value). Generative → SA Delivery Advisory regardless of pillar. Reactive → escape hatch, EXCEPT in the Security pillar (no escape hatch, ever). WARNING — Pattern gotcha: a single OBS can be reactive; a cluster of OBS rarely is, because the clustering itself implies tradeoff territory."
+    },
+    {
+      "title": "SA Delivery Advisory dispatch with the cluster as input",
+      "agent": "delivery-orchestrator",
+      "complexity": "S",
+      "notes": "Dispatch SA in Delivery Advisory Mode with the OBS list as input. SA produces a TDR at docs/features/<slug>/decisions/TDR-<NNN>.md on the FEATURE BRANCH (not the agents repo). TDR must declare frontmatter: pillars (8-pillar multi-select), decided-by, decided-on, status, binds-at. TDR §5 Consequences MUST list driftSurfaces by file path."
+    },
+    {
+      "title": "State.decisions[] entry with pillars + driftSurfaces",
+      "agent": "delivery-orchestrator",
+      "complexity": "S",
+      "notes": "Record the TDR in state.decisions[] with: id, title, class, pillars[], summary, artefact (TDR path + commit SHA), driftSurfaces[] (mirrors TDR §5 file paths verbatim). The driftSurfaces array is the contract for the implementing fix task — every named surface MUST be touched in the implementing commit."
+    },
+    {
+      "title": "Implementing fix task — single commit covering all drift surfaces",
+      "agent": "senior-backend-engineer (or appropriate per pillar)",
+      "complexity": "M",
+      "notes": "One fix task implements the TDR end-to-end. Single commit touches every driftSurface named in the TDR §5 / state.decisions[].driftSurfaces. WARNING — Pattern gotcha: when an architectural decision spans multiple migrations or files that conflict on parallel edit (Prisma schema.prisma is a single declarative document; IaC root modules; OpenAPI canonical), bundle into ONE engineer task even if the decision is conceptually 2-3 separable migrations. The Wave 3 TDR-004 example: SA originally scoped fix-014/015/016 as three migrations; orchestrator bundled into one task because all three edited schema.prisma."
+    },
+    {
+      "title": "State.decisions[].implementedBy cross-reference",
+      "agent": "delivery-orchestrator",
+      "complexity": "S",
+      "notes": "After the fix task completes, update state.decisions[].implementedBy to cite the fix commit SHA (and feature branch). The closure property: a state.decisions[] entry without an implementedBy SHA is a TODO; with one, the loop is closed and auditable."
+    },
+    {
+      "title": "Verify drift-surface coverage at next gate run",
+      "agent": "delivery-orchestrator",
+      "complexity": "S",
+      "notes": "After the fix commit, run the relevant gates (type-check, lint, OpenAPI/GraphQL drift, vitest). If any gate flags a surface NOT named in driftSurfaces, the TDR's §5 was incomplete — escalate as a TDR amendment, not a follow-on fix. WARNING — Pattern gotcha: post-cherry-pick `prisma generate` is mandatory when the TDR touches schema.prisma; the integration site needs a refreshed client before type-check can pass."
+    }
+  ],
+  "typicalWaves": 1,
+  "gotchas": [
+    "Drift surfaces are a CONTRACT, not a list. Every surface named in TDR §5 MUST be touched in the implementing commit. A TDR that names six surfaces and gets implemented in a fix that touches four leaves the IP claim materially weaker than advertised — the TDR said 'we changed all six'; the codebase says four. Audit at the gate run, not at the next retro.",
+    "Bundle migrations that touch a single declarative document. Prisma schema.prisma, OpenAPI canonical, IaC root modules — these don't merge in parallel. When a TDR's drift surfaces overlap on one of these, bundle into ONE engineer task even if the SA's TDR scoped multiple sub-migrations.",
+    "TDR template §5 Consequences must explicitly call out RENAMES (vs pure additions/deletions). A renamed identifier is a contract change with two surfaces — old name removed, new name added. The Wave 3 TDR-004 omitted the food_safety_misinformation → food_safety_misinfo rename from §5; FE drift surfaced at runtime via fix-016. One-line subsection in §5 would have caught it at TDR-write time.",
+    "State.decisions[] entry without driftSurfaces[] is malformed. Reject it at write time. The pillars + driftSurfaces convention is what makes the loop auditable; without it the entry is a memo.",
+    "The 'fix task' implementing a TDR is NOT a fix task in the bug-fix sense — it is the implementing commit for an architectural decision. Naming convention (fix-NNN) follows the orchestrator's task-id space, but the work is plan execution, not regression repair. Distinguish in retrospectives so the fix-task count doesn't read as wave instability."
+  ],
+  "qualityChecklist": [
+    "TDR exists at docs/features/<slug>/decisions/TDR-<NNN>.md on the feature branch",
+    "TDR frontmatter includes pillars[], decided-by, decided-on, status, binds-at",
+    "TDR §5 Consequences names every drift surface by file path (not just by area)",
+    "TDR §5 includes a 'renamed identifiers' subsection if any identifier is renamed",
+    "state.decisions[] entry mirrors TDR pillars[] and driftSurfaces[] verbatim",
+    "Implementing fix task touches every named drift surface in a single commit",
+    "state.decisions[].implementedBy cites the fix commit SHA",
+    "Post-implement gates run cleanly; no surface flagged that isn't in driftSurfaces[]",
+    "If the TDR touches schema.prisma or migrations, post-cherry-pick `prisma generate` is run before the next gate"
+  ],
+  "learnedFrom": [
+    {
+      "feature": "foodie-social-wave-3",
+      "project": "foodie-social",
+      "tdr": "TDR-004",
+      "implementedBy": "5e06bfc",
+      "pr": null,
+      "date": "2026-05-08"
+    },
+    {
+      "feature": "foodie-social-wave-4",
+      "project": "foodie-social",
+      "tdrs": [
+        "TDR-005",
+        "TDR-006",
+        "TDR-007",
+        "TDR-008",
+        "TDR-009",
+        "TDR-010",
+        "TDR-011",
+        "TDR-012",
+        "TDR-013",
+        "TDR-014"
+      ],
+      "implementedBy": "f41e5fe (wave-4 PR #4 merge SHA — covers all ten TDRs)",
+      "pr": "#4",
+      "date": "2026-05-09",
+      "notes": "Ten TDRs across multiple clusters (ranker: 005/006/011; privacy lifecycle: 007/008/009/010/013/014; feed-display: 012). Every TDR has named pillars + driftSurfaces; every implementing commit covers the named surfaces. Wave 4 is the durability evidence — the closure property held across ten decisions in one wave."
+    }
+  ],
+  "candidate": false,
+  "candidateNote": "Promoted from candidate to full pattern at Wave 4 close. Two confirming instances: Wave 3 (TDR-004 schema cluster, single TDR with six clustered observations) and Wave 4 (ten TDRs across multiple clusters, all closing cleanly). Pattern is now established — third instance is confirmation, not validation.",
+  "createdAt": "2026-05-08",
+  "updatedAt": "2026-05-09"
+}

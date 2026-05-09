@@ -1,0 +1,80 @@
+{
+  "name": "api-outage-recovery",
+  "version": 1,
+  "description": "Orchestrator-side process pattern — when the orchestration plane suffers an infrastructure outage mid-dispatch (API ConnectionRefused, MCP disconnect, sub-agent process death), distinguish delegation failure from task failure: inspect worktrees for cleanliness, do not increment attempts on clean worktrees, wait for survivor agents, reprovision on post-survivor tip, redispatch",
+  "matchSignals": [
+    "ConnectionRefused",
+    "API outage",
+    "MCP disconnect",
+    "sub-agent death",
+    "delegation failure",
+    "infrastructure outage",
+    "fix-loop budget",
+    "task reset",
+    "survivor agent",
+    "worktree clean check"
+  ],
+  "typicalTasks": [
+    {
+      "title": "Detect failure signal as infrastructure, not task",
+      "agent": "delivery-orchestrator",
+      "complexity": "S",
+      "notes": "Distinguishing signals: ConnectionRefused after sub-agent launch, MCP server disconnect coincident with dispatch, sub-agent process termination without engineer-side commits. Compare against task-failure signals: engineer-side work happened (commits, uncommitted changes) and produced a wrong result. WARNING — Pattern gotcha: if ANY worktree has commits or uncommitted changes, the agent did real work and the outage is task-adjacent, not pure delegation-failure. Check each worktree individually; do not assume uniform state across the dispatch round."
+    },
+    {
+      "title": "Inspect each worktree — clean check",
+      "agent": "delivery-orchestrator",
+      "complexity": "S",
+      "notes": "For each task in the affected dispatch round: `git -C <worktree-path> status --porcelain` and `git -C <worktree-path> log <feature-branch>..HEAD`. CLEAN = no porcelain output, no commits ahead. CLEAN means the agent died before meaningful work — pure delegation failure. NOT CLEAN means the agent did real work; treat as task-adjacent (may need fix-task to recover the partial state)."
+    },
+    {
+      "title": "Reset clean tasks to pending — DO NOT increment attempts",
+      "agent": "delivery-orchestrator",
+      "complexity": "S",
+      "notes": "For each CLEAN worktree task: set task.status = 'pending', leave task.attempts unchanged (do not increment). Retain the worktree directory for redispatch. WARNING — Pattern gotcha: a naive recovery increments attempts on every dispatch round, including outage-only rounds. The fix-loop limit (default 2) would burn on outage rounds rather than genuine task attempts. The 'attempts' counter is for engineer-side attempts, not orchestrator-side dispatches."
+    },
+    {
+      "title": "Block phase, wait for survivor agents",
+      "agent": "delivery-orchestrator",
+      "complexity": "S",
+      "notes": "Some agents in the affected round may have survived the disconnect on the worker side (engineer process kept running after the orchestration-plane connection dropped). Their commits will land on the feature branch. Block the phase, do not redispatch the survivors' tasks (would cause duplicate work). Survey the feature branch for survivor commits matching the affected tasks; mark those tasks complete on detection."
+    },
+    {
+      "title": "Reprovision worktrees on post-survivor tip + redispatch",
+      "agent": "delivery-orchestrator",
+      "complexity": "S",
+      "notes": "Once survivors are accounted for, the feature-branch tip has moved (via survivor merges). Reprovision the still-pending worktrees against the new tip (`git -C <worktree> reset --hard <new-tip>` or recreate). Redispatch with the same envelopes. WARNING — Pattern gotcha: the redispatched tasks may now have new merge content from survivors; engineers should re-read their input files at the new tip rather than assume the pre-outage state."
+    }
+  ],
+  "typicalWaves": 1,
+  "gotchas": [
+    "DO NOT increment attempts on clean-worktree outage tasks. The fix-loop limit (default 2) is for engineer-side task attempts, not orchestrator-side dispatch attempts. A naive increment burns budget on outages and risks hitting the limit on tasks that have never genuinely been attempted.",
+    "Worktree-cleanliness check is per-worktree, not per-round. A round of three tasks can have one survivor (commit on feature branch), one clean (no work), and one partial (uncommitted changes). Each gets a different recovery path.",
+    "Survivors land their commits on the feature branch on engineer-side success. The orchestration-plane disconnect is observed by the orchestrator, not the engineer; engineer processes that complete their work continue committing. Watch for commits matching the affected tasks before redispatching.",
+    "Partial-work worktrees (uncommitted changes after a disconnect) are the hardest case. Treat as task-adjacent: dispatch a fresh attempt OR commit the partial work as a wip-checkpoint and dispatch a continuation envelope. Choose based on how much of the task envelope was likely completed.",
+    "Log the outage as a critical OBS with kind='delegation-failure' so the retro can audit fix-loop budget integrity.",
+    "MCP server disconnects often correlate with API outages (the orchestration plane and MCP tooling share infrastructure). If multiple MCP servers go away simultaneously, treat as plane-wide; pause all dispatch until plane health is restored."
+  ],
+  "qualityChecklist": [
+    "Each worktree in the affected round has been inspected (porcelain + log) before recovery action",
+    "Clean-worktree tasks have status='pending' and attempts unchanged",
+    "Survivor commits on the feature branch matched against affected tasks; corresponding tasks marked complete (not redispatched)",
+    "Worktrees reprovisioned on the post-survivor tip before redispatch",
+    "Outage logged as critical OBS with kind='delegation-failure' and affectedTasks[] enumerated",
+    "Fix-loop budget for affected tasks is auditable post-recovery (attempts counter integrity preserved)"
+  ],
+  "learnedFrom": [
+    {
+      "feature": "foodie-social-wave-3",
+      "project": "foodie-social",
+      "obs": "OBS-W3-INFRA-API-CONN-REFUSED",
+      "affectedTasks": ["T-W3-08", "fix-014", "fix-015"],
+      "pr": null,
+      "date": "2026-05-07"
+    }
+  ],
+  "candidate": true,
+  "candidateNote": "Single-source pattern (Foodie-Social Wave 3 — round-3 dispatch outage). Lifts to a full pattern when a second wave/project produces another instance. The pattern is most valuable in long-running orchestrations where fix-loop budget pressure is real; brief one-shot outages on small projects rarely need the full discipline.",
+  "createdAt": "2026-05-08",
+  "updatedAt": "2026-05-08"
+}

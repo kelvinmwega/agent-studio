@@ -1,0 +1,106 @@
+{
+  "name": "prisma-crud",
+  "version": 1,
+  "description": "Full CRUD for a Prisma model with Next.js Server Actions, shadcn/ui forms, and list/detail pages",
+  "matchSignals": [
+    "CRUD",
+    "create",
+    "update",
+    "delete",
+    "form",
+    "list",
+    "detail",
+    "server action",
+    "Prisma model",
+    "schema migration"
+  ],
+  "typicalTasks": [
+    {
+      "title": "Prisma schema: new model and relations",
+      "agent": "senior-backend-engineer",
+      "complexity": "S",
+      "notes": "Define the model with all fields, relations, and indices. Run npx prisma migrate dev to generate and apply the migration. Check existing models for naming and relation conventions."
+    },
+    {
+      "title": "Zod validators and TypeScript types",
+      "agent": "senior-backend-engineer",
+      "complexity": "S",
+      "notes": "Create schema in src/lib/validators/<model>.ts. Export both the schema and the inferred type. Co-locate with the model types file. WARNING — Pattern gotcha: use .min(0) not .positive() for non-negative numeric fields — .positive() rejects 0."
+    },
+    {
+      "title": "Server Actions: create and update",
+      "agent": "senior-frontend-engineer",
+      "complexity": "M",
+      "notes": "Use the React 19 useActionState pattern (not the deprecated useFormState). Always scope Prisma writes to workshopId/tenantId — never write with only the record id. Parse form data with Zod safeParse before touching the database. Return typed ActionResult: { success: boolean; error?: string }."
+    },
+    {
+      "title": "Server Actions: delete",
+      "agent": "senior-frontend-engineer",
+      "complexity": "S",
+      "notes": "WARNING — Pattern gotcha: use where: { id, workshopId } not where: { id } alone. A user who knows a foreign record ID could delete it without the workshopId scope guard. Add a confirmation dialog (shadcn/ui AlertDialog) before the delete action fires."
+    },
+    {
+      "title": "List page (RSC)",
+      "agent": "senior-frontend-engineer",
+      "complexity": "M",
+      "notes": "Server Component — no 'use client'. Fetch with Prisma via a service/repository function (never call Prisma directly from a page). Include Suspense boundary with a loading skeleton. Use shadcn/ui Table for the list layout."
+    },
+    {
+      "title": "Create/Edit form component",
+      "agent": "senior-frontend-engineer",
+      "complexity": "M",
+      "notes": "Client component with 'use client'. Use shadcn/ui Form + react-hook-form + zodResolver. Field names must match the Zod schema exactly. Show server-side errors from useActionState inline next to the relevant field."
+    },
+    {
+      "title": "Detail/view page (RSC)",
+      "agent": "senior-frontend-engineer",
+      "complexity": "S",
+      "notes": "Server Component. Fetch the record by id scoped to workshopId. Throw notFound() if the record does not exist or belongs to a different workshop. Link to edit form."
+    },
+    {
+      "title": "Unit tests for server actions and validators",
+      "agent": "senior-backend-engineer",
+      "complexity": "M",
+      "notes": "Test: (1) happy path create/update/delete, (2) cross-tenant isolation — action must reject a valid foreign id, (3) validation error paths — invalid inputs return errors, not exceptions, (4) Zod boundary values — especially 0 for numeric fields."
+    }
+  ],
+  "typicalWaves": 4,
+  "gotchas": [
+    "useActionState not useFormState: React 19 renamed useFormState to useActionState. The old import from react-dom will type-check but is deprecated.",
+    "Prisma 7 driver adapters: when using the driver adapter (e.g., @prisma/adapter-pg), SSL handling differs from the Prisma engine. Connection string SSL params may need to be passed directly to the pg client, not via the Prisma schema.",
+    "Server Action write scoping: always use where: { id, workshopId } not where: { id }. Applies to update AND delete. A user who knows a foreign record ID can manipulate it without this guard.",
+    "useActionState returns [state, action, isPending] — destructure all three. The isPending flag is needed for button disabled state and loading UX.",
+    ".positive() rejects 0: use .min(0) for non-negative fields (e.g., mileage, quantity, price). .positive() is strictly > 0.",
+    "notFound() in Server Components: throw notFound() (from next/navigation) when a record is not found or belongs to another tenant. Do not return null and render empty — the 404 page is the correct UX."
+  ],
+  "qualityChecklist": [
+    "All write mutations (create, update, delete) scope to workshopId/tenantId",
+    "useActionState used (not deprecated useFormState)",
+    "Zod validation applied to all form data before any database write",
+    "notFound() thrown for missing or cross-tenant records in Server Components",
+    "Loading skeleton present on list page (Suspense boundary)",
+    "Confirmation dialog present before destructive actions (delete)"
+  ],
+  "learnedFrom": [
+    {
+      "feature": "customer-crud",
+      "project": "fleet-management",
+      "pr": null,
+      "date": "2026-03-01"
+    },
+    {
+      "feature": "vehicle-crud",
+      "project": "fleet-management",
+      "pr": null,
+      "date": "2026-03-15"
+    },
+    {
+      "feature": "job-cards",
+      "project": "fleet-management",
+      "pr": 19,
+      "date": "2026-04-10"
+    }
+  ],
+  "createdAt": "2026-04-11",
+  "updatedAt": "2026-04-11"
+}

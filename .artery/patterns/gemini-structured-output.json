@@ -1,0 +1,85 @@
+{
+  "name": "gemini-structured-output",
+  "version": 1,
+  "description": "Feature that calls Gemini with responseMimeType JSON, validates with Zod, and degrades gracefully on failure",
+  "matchSignals": [
+    "gemini",
+    "structured output",
+    "responseMimeType",
+    "responseSchema",
+    "Zod",
+    "safeParse",
+    "AI response",
+    "clustering",
+    "LLM JSON",
+    "graceful degradation"
+  ],
+  "typicalTasks": [
+    {
+      "title": "Define TypeScript types and Zod schemas for Gemini response",
+      "agent": "senior-fullstack",
+      "complexity": "M",
+      "notes": "Define the Zod schema first — derive the TypeScript type from it via z.infer. Use z.number().int().nonnegative() for index fields, z.preprocess for normalising variant AI values (e.g. 'mixed' -> 'neutral')."
+    },
+    {
+      "title": "Implement Gemini call with structured output and timeout",
+      "agent": "senior-backend",
+      "complexity": "L",
+      "notes": "WARNING — Pattern gotcha: thinking models (flash-lite) with thinkingBudget:0 return malformed JSON when combined with responseSchema. Use gemini-2.5-flash (full) for structured output. Always set AbortController timeout. Log raw response on Zod failure for debugging."
+    },
+    {
+      "title": "Add graceful degradation path when Gemini fails or returns invalid data",
+      "agent": "senior-backend",
+      "complexity": "M",
+      "notes": "Return null or empty array on: missing API key, timeout, Zod parse failure, empty result set. The feature must work without the AI output — it is an enhancement, not a hard dependency."
+    },
+    {
+      "title": "Wire Gemini output into downstream consumers (page, components)",
+      "agent": "senior-fullstack",
+      "complexity": "S",
+      "notes": "Consumers receive the validated, typed output. They should never parse raw AI responses. Null check the Gemini result and render a fallback UI."
+    },
+    {
+      "title": "Validate AI-returned references against source data",
+      "agent": "senior-backend",
+      "complexity": "M",
+      "notes": "WARNING — Pattern gotcha: Gemini can return indices/IDs that pass Zod validation (correct type) but are semantically wrong (out-of-bounds, cross-entity, duplicate keys). Validate every AI-returned reference against the source collection. Check for Map key collisions from duplicate values."
+    },
+    {
+      "title": "Write tests with mocked Gemini responses covering happy path, malformed JSON, timeout, and partial data",
+      "agent": "senior-backend",
+      "complexity": "M",
+      "notes": "Mock the GoogleGenAI client, not the HTTP layer. Test fixtures should include: valid response, empty response, response with out-of-range references, response that fails Zod, and timeout scenario."
+    }
+  ],
+  "typicalWaves": 3,
+  "gotchas": [
+    "gemini-2.5-flash-lite with thinkingBudget:0 returns empty/malformed JSON when combined with responseMimeType:'application/json' and responseSchema — use gemini-2.5-flash (full) instead",
+    "Gemini can return valid-format references (correct type, passes Zod) that are semantically wrong — always validate returned indices/IDs against the source collection bounds and membership",
+    "Per-source dedup: if Gemini groups multiple articles from the same source, downstream Map<source, article> will silently overwrite entries — handle or dedup explicitly",
+    "z.preprocess for AI value normalisation must run before validation — ordering matters (transform runs after)"
+  ],
+  "qualityChecklist": [
+    "All AI-returned references validated against source collection (bounds check + membership check)",
+    "Graceful degradation tested: feature works when Gemini returns null/error/timeout",
+    "No Map key collisions from duplicate AI-returned values",
+    "Zod schema rejects semantically invalid values (negative indices, non-integer numbers) not just wrong types",
+    "AbortController timeout configured and tested"
+  ],
+  "learnedFrom": [
+    {
+      "feature": "perspective-analysis",
+      "project": "newspulse",
+      "pr": 30,
+      "date": "2026-04-12"
+    },
+    {
+      "feature": "clustering-refactor",
+      "project": "newspulse",
+      "pr": 34,
+      "date": "2026-04-18"
+    }
+  ],
+  "createdAt": "2026-04-18",
+  "updatedAt": "2026-04-18"
+}

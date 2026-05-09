@@ -1,0 +1,51 @@
+{
+  "name": "localstorage-migration",
+  "version": 1,
+  "status": "candidate",
+  "candidateNote": "First delivery (reading-engagement). Patterns promote to 'stable' on second delivery. Draft schema captured here for re-use if/when another np: key needs consolidation (e.g., bookmarks canonicalisation, search history re-shape).",
+  "description": "Client-side localStorage schema migration — versioned payload, one-shot migration on first read, safe write-then-remove ordering, SSR/quota-safe.",
+  "matchSignals": [
+    "localStorage",
+    "migration",
+    "schema version",
+    "client-side storage",
+    "np: prefix",
+    "consolidate storage",
+    "rename key",
+    "canonicalise"
+  ],
+  "typicalTasks": [
+    {
+      "title": "Define versioned types and storage helpers",
+      "agent": "senior-frontend-engineer",
+      "complexity": "M",
+      "notes": "New payload shape includes a `version: N` field at top level. Helpers: readX() returns defaulted shape on parse failure / wrong version / quota unavailable; writeX() guards typeof window, catches QuotaExceededError with console.warn, never throws to callers."
+    },
+    {
+      "title": "Add one-shot migration module with unit tests",
+      "agent": "senior-frontend-engineer",
+      "complexity": "M",
+      "notes": "Pure function migrate(oldPayload) → newPayload. Module-level `hasMigrated` flag NOT inside the migration module — belongs at the call site (hook/module guard) so migrate.ts stays unit-testable. WARNING: write new key BEFORE removing old key. If setItem throws (quota/disabled), the removeItem must not run — otherwise data is lost. Order: newData = migrate(old); setItem(newKey, newData); removeItem(oldKey). Validate canonicalisation is idempotent (migrating already-migrated data is a no-op)."
+    },
+    {
+      "title": "Wire migration into primary hook with hydration guard",
+      "agent": "senior-frontend-engineer",
+      "complexity": "S",
+      "notes": "useEffect on mount: if !hasMigrated && oldKey exists, run migration. Set hasMigrated = true (module-scoped let, not state). SSR-safe: guard with typeof window !== 'undefined'."
+    }
+  ],
+  "gotchas": [
+    "Write-then-remove ordering is non-negotiable. A throw during setItem must NOT run removeItem — or the user loses both old and new data.",
+    "Module-level `hasMigrated` flag belongs at the call site, not inside migrate.ts. Keeps the pure migration function unit-testable and avoids singleton state in the module under test.",
+    "Migration must be idempotent. Running migrate() on already-migrated data must be a no-op. This protects against double-invocation in React 18/19 StrictMode dev-mode double-effect.",
+    "All writes canonicalise inputs (URL canonicalisation, timestamp normalisation). Don't rely on callers to pre-canonicalise — enforce it in the helper.",
+    "Cap the record count (LRU or FIFO) and prune in batches — not one-at-a-time — to amortise the O(n) sort cost."
+  ],
+  "testingNotes": [
+    "Unit-test migrate() as a pure function with no localStorage involvement.",
+    "Integration-test the hook with a mocked localStorage (happy path, quota exceeded, parse failure on existing data, already-migrated no-op, missing old key no-op).",
+    "Assert write-then-remove ordering by spying on setItem and removeItem with a throwing setItem stub — removeItem must NOT be called."
+  ],
+  "learnedFrom": ["reading-engagement"],
+  "relatedPatterns": ["search-with-filtering"]
+}

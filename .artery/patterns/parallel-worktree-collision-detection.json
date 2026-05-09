@@ -1,0 +1,68 @@
+{
+  "name": "parallel-worktree-collision-detection",
+  "version": 1,
+  "description": "Engineer-side process pattern — when working in a parallel git worktree, pre-emptively detect and align on shared-utility collisions with sibling worktrees rather than letting the orchestrator absorb the conflict at merge-back",
+  "matchSignals": [
+    "parallel worktree",
+    "wave",
+    "concurrent execution",
+    "merge-back",
+    "cherry-pick conflict",
+    "shared utility",
+    "step indicator",
+    "ArgsTyped",
+    "convergent collision"
+  ],
+  "typicalTasks": [
+    {
+      "title": "Engineer envelope footer — parallel-worktree convention note",
+      "agent": "delivery-orchestrator",
+      "complexity": "S",
+      "notes": "Add to engineer dispatch envelope footer: 'If a sibling worktree has committed a file overlapping with your scope on this feature branch, and the requirement is additive (both worktrees want a shared utility with the same shape), align your work to the sibling's API mid-flight. Read the parent branch's checkout to see what's landed. Do not align if the requirements conflict (different shapes, different responsibilities) — escalate to orchestrator.'"
+    },
+    {
+      "title": "Engineer-side check before scoping a shared utility",
+      "agent": "senior-frontend-engineer",
+      "complexity": "S",
+      "notes": "Before creating a new file at a path that might overlap (shared components dir, shared decorators dir, shared utils dir), check the parent feature branch's tip: `git -C <parent-checkout> log --since='1 hour' --name-status`. If a sibling worktree has just committed a file at your intended path, read the file. If the API is compatible with your need, align to it. If not, escalate. WARNING — Pattern gotcha: only align on ADDITIVE requirements. Conflicting requirements (same path, different responsibilities) MUST escalate."
+    },
+    {
+      "title": "Engineer-side safety-net commit — align imports",
+      "agent": "senior-frontend-engineer",
+      "complexity": "S",
+      "notes": "After aligning the local implementation to a sibling's API, add a follow-up commit updating any consumer in your scope to use the sibling's named-export API. The cherry-pick at merge-back resolves the trivial add/add conflict with `git checkout --ours` because contents match byte-for-byte."
+    },
+    {
+      "title": "Orchestrator-side cherry-pick resolution",
+      "agent": "delivery-orchestrator",
+      "complexity": "S",
+      "notes": "When sibling worktrees have produced byte-identical files at the same path, resolve the add/add conflict with `git checkout --ours <path>` (or `--theirs` — both produce the same result when contents match). Verify content equality with `git diff --cached <path>` before committing the merge."
+    }
+  ],
+  "typicalWaves": 1,
+  "gotchas": [
+    "Only applies to ADDITIVE requirements. If two worktrees need a 'step indicator' or a 'shared decorator' with the same shape, align. If two worktrees are competing for ownership of the same path with different shapes, escalate — that is an orchestrator decision, not an engineer decision.",
+    "Read the parent feature branch checkout, not your worktree. The sibling worktree's commit lands on the parent first; you need to look at the parent's working tree to see what's there. Engineer agents have full filesystem access for exactly this purpose.",
+    "Cross-worktree awareness has a time bound. A worktree branched off the feature branch tip TIME_T sees commits up to TIME_T. If sibling commits land between your branch-point and your detection check, you'll miss them. Re-check at the moment you scope a shared utility, not at the start of your task.",
+    "Do not align on test-file content. Two engineers writing tests for similar behaviour will write different test bodies and that is fine — convergence at the test-file level produces brittle, redundant tests. Align only on production code.",
+    "Document the alignment in your task return. So the retrospective can lift the positive pattern (Foodie-Social Wave 2 OBS-021 was lifted from T-W2-03's return notes; without the documentation, the orchestrator would only have seen the trivial cherry-pick and missed the engineer's mid-flight judgement)."
+  ],
+  "qualityChecklist": [
+    "Engineer return documents the parallel-worktree alignment (sibling task ID, file path, decision rationale)",
+    "Aligned implementation is byte-identical to sibling's at merge-back time (or has a documented diff that the orchestrator can review)",
+    "Consumer code in the engineer's scope imports from the sibling's named-export API, not from a local re-declaration",
+    "Cherry-pick conflict at merge-back is mechanical (--ours / --theirs), not manual"
+  ],
+  "learnedFrom": [
+    {
+      "feature": "foodie-social-wave-2",
+      "project": "foodie-social",
+      "pr": null,
+      "date": "2026-05-06"
+    }
+  ],
+  "candidate": true,
+  "candidateNote": "Single-source pattern (Foodie-Social Wave 2 — T-W2-03 step-indicator alignment with parallel T-W2-05). Lifts to a full pattern when a second wave produces another instance. The pattern is most valuable in waves with 3+ parallel worktrees touching shared-utility surfaces.",
+  "createdAt": "2026-05-06",
+  "updatedAt": "2026-05-06"
+}

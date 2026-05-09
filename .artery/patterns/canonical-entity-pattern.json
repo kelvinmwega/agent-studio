@@ -1,0 +1,108 @@
+{
+  "name": "canonical-entity-pattern",
+  "version": 1,
+  "description": "Reusable shape for entity canonicalisation against messy user input — RAW + CANONICAL + ALIAS + REVIEW_ITEM, four-tier deterministic strategy stack, admin queue with SQL-enforced trust gate, append-only audit trail",
+  "matchSignals": [
+    "canonical",
+    "canonicalisation",
+    "canonicalization",
+    "moderation queue",
+    "alias",
+    "synonym",
+    "trigram",
+    "pg_trgm",
+    "fuzzy search",
+    "merge entities",
+    "audit trail",
+    "review queue"
+  ],
+  "typicalTasks": [
+    {
+      "title": "Prisma schema — RAW / CANONICAL / ALIAS / REVIEW_ITEM tables",
+      "agent": "senior-backend-engineer",
+      "complexity": "M",
+      "notes": "Three core tables plus the queue inbox. Soft-delete column on CANONICAL (deleted_at TIMESTAMPTZ NULL) — add it from day one; never propagate the name-sentinel interim used by Foodie-Social Wave 2 (OBS-016). RAW.user_input is append-only — never UPDATE it. Provenance columns live on the alias row directly (proposed_by_user_id, proposed_from_<source>_id, confidence, review_status, reviewed_by_admin_id, reviewed_at, review_notes); do NOT split them into a separate audit table — the single-row shape is load-bearing for §6.1 reuse. WARNING — Pattern gotcha: Prisma generates btree indexes by default; the GIN trigram indexes and string-CHECK constraints must be hand-edited into the generated migration.sql."
+    },
+    {
+      "title": "Migration SQL — pg_trgm + GIN trigram + functional + CHECK constraints",
+      "agent": "senior-backend-engineer",
+      "complexity": "S",
+      "notes": "CREATE EXTENSION IF NOT EXISTS pg_trgm (idempotent); GIN trigram index on canonical.name AND alias.alias_text; functional LOWER(alias_text) index for the exact-alias strategy; composite UNIQUE on (canonical_id, LOWER(alias_text), locale); string-CHECK on review_status IN ('pending','accepted','rejected'). WARNING — Pattern gotcha: do NOT use Postgres enums for review_status/decision/kind — use string CHECK (rules/typescript no-enums policy applies at the DB layer)."
+    },
+    {
+      "title": "Search service — four-tier strategy stack with parallel queries",
+      "agent": "senior-backend-engineer",
+      "complexity": "L",
+      "notes": "exact / alias / trigram_canonical / trigram_alias run via Promise.all. Pin trigram threshold per-statement with `SELECT set_limit($t)` in the same prepared-statement context. Use `name % $q` (bitmap candidate enumeration) AND `name <-> $q` for ORDER BY (KNN scan, index-only at small N). WARNING — Pattern gotcha: `ORDER BY similarity(name,$q) DESC` is functionally equivalent but NOT index-aware — forces heap re-sort, becomes quadratic at scale. Use `<->` for ranking. WARNING — Pattern gotcha: pg_trgm `%` is INCLUSIVE at threshold (>=, not >). If you filter score in app code, use `>=` to match SQL semantics, or — better — don't re-filter."
+    },
+    {
+      "title": "Strategy blender + cursor pagination",
+      "agent": "senior-backend-engineer",
+      "complexity": "M",
+      "notes": "Pure function: dedupe by canonical id (highest-weighted wins), sort descending. STRATEGY_WEIGHTS (1.0 / 0.95 / 0.7 / 0.6) preserve strict ordering exact > alias > trigram_canonical > trigram_alias. PROPOSE_FLOOR (0.5) computed against full blended list, not page — prevents propose-CTA from spuriously appearing on later pages. Cursor stability test: same query + same cursor returns same page across two service instances."
+    },
+    {
+      "title": "Admin queue + approve/reject + merge transaction (write surface)",
+      "agent": "senior-backend-engineer",
+      "complexity": "L",
+      "notes": "Module-local CanonAdminGuard composing JwtAuthGuard. Throw a class whose name maps to envelope code FORBIDDEN_NOT_ADMIN — do NOT reuse a generic AdminGuard whose code is FORBIDDEN. Merge wraps in a single Prisma $transaction: SELECT keep+drop, UPDATE alias FK reassignment, UPDATE FK-bearing tables, soft-delete drop (deleted_at = NOW(), or interim name-sentinel), INSERT marker alias on keep with review_status='rejected' carrying merge audit. WARNING — Pattern gotcha: trust gate (review_status='accepted') MUST be enforced in SQL WHERE, not application code — defence-in-depth + index efficiency. WARNING — Pattern gotcha: never UPDATE an audit row — corrections are new events, not edits."
+    },
+    {
+      "title": "Admin queue UI — list / approve / reject / merge dialog / audit feed",
+      "agent": "senior-frontend-engineer",
+      "complexity": "L",
+      "notes": "UI is agnostic to entity kind — reads (kind, alias_text, canonical_name, proposed_by, confidence, review_status). Uses `aria-required` not native `required` for form fields owned by JS-level validation (project memory pattern from OBS-022). Optimistic update with rollback on error. Confirm destructive actions (merge, reject) with AlertDialog. WARNING — Pattern gotcha: do NOT auto-accept high-similarity aliases from app code — the trust gate is the §6.1 IP. A 'suggest accept' affordance in the moderator UI is fine; an automated bypass is not."
+    },
+    {
+      "title": "Unit tests — strategy ordering, trust gate, merge atomicity, cursor stability",
+      "agent": "senior-backend-engineer",
+      "complexity": "M",
+      "notes": "Strategy ordering invariant: 'an exact hit always outranks the highest-scoring trigram hit' — pure-function test on the blender. Trust gate enforcement: 'a pending alias does not appear in search results' — service test with seeded pending+accepted aliases. Merge atomicity: 'if step N of the merge transaction fails, no FK was reassigned' — service test with a Prisma mock that throws on a chosen step. Cursor stability: 'same query, same cursor, same page across two service instances'."
+    },
+    {
+      "title": "REST controller + GraphQL resolver — thin wrappers",
+      "agent": "senior-backend-engineer",
+      "complexity": "S",
+      "notes": "Controllers and resolvers are routing only. Both surfaces inject the same service. WARNING — Pattern gotcha: when generating the GraphQL SDL via tsx, @Args() crashes because design:paramtypes metadata is not emitted. Wrap with the shared ArgsTyped decorator (apps/api/src/graphql/args-typed.decorator.ts in Foodie-Social) which defines the metadata before delegating to @Args()."
+    }
+  ],
+  "typicalWaves": 3,
+  "gotchas": [
+    "Soft-delete from day one. Add `deleted_at TIMESTAMPTZ NULL` to the canonical table at scaffold time. Foodie-Social Wave 2 shipped a name-sentinel interim because the column was missing from migration 001 — Wave 3 has to migrate it in (OBS-016). For any new entity scaffold, do not propagate the sentinel — add the column.",
+    "Trust gate in SQL, not application code. `WHERE review_status = 'accepted'` is the §6.1 IP. Application bugs cannot bypass a SQL predicate; they can bypass a service-layer filter that someone forgets to add to a new query path.",
+    "GIN trigram indexes are mandatory. Without them, the trigram strategies become sequential scans. At 5k rows you'll be fine; at 100k rows your search service times out. Verify with EXPLAIN ANALYZE — expected plan is 'Limit → Bitmap Heap Scan → Bitmap Index Scan on <name>_trgm_idx'. A Seq Scan is the smoking gun.",
+    "pg_trgm threshold is session-scoped — pin it per-statement. Call `SELECT set_limit($threshold)` immediately before the trigram query in the same prepared-statement context. Otherwise connection-pool reuse can leak a different threshold from a prior request.",
+    "Use `<->` for ORDER BY, not `similarity() DESC`. The `<->` operator (KNN scan over GIN) is index-aware; `ORDER BY similarity(name,$q) DESC` forces a heap re-sort, becomes quadratic at scale.",
+    "pg_trgm `%` is INCLUSIVE at the threshold — `similarity >= 0.3`, not `> 0.3`. Default threshold is 0.3 so a value of exactly 0.3 is a match. If you re-filter the result set in application code, use `>=` to match SQL semantics — or trust the SQL and don't re-filter.",
+    "Provenance on the alias row, not a separate audit table. Splitting forces every queue query to JOIN, every audit-feed query to UNION, and you converge back on the alias table as the source of truth anyway. The single-table shape is load-bearing for the §6.1 reuse claim.",
+    "Audit-trail immutability. Never UPDATE an audit row. Corrections are new events. Soft-delete via `deleted_at`, never DELETE. Hard-purge is a separate, scheduled, slow path (typically a Lambda 30 days after `deleted_at` for GDPR Article 30 compliance) and is itself audit-logged elsewhere.",
+    "Do not collapse RAW and CANONICAL. The user's verbatim input is your audit anchor. RAW is cheap (a few text columns + nullable FK); collapsing it saves a table and costs you the audit trail the moment a user complains 'your search ignored what I typed'.",
+    "FORBIDDEN vs FORBIDDEN_NOT_ADMIN — use the specific code. Module-local CanonAdminGuard throws a class whose name maps to FORBIDDEN_NOT_ADMIN so client UIs can distinguish 'not logged in' from 'logged in but not admin'. Reusing a shared AdminGuard with code FORBIDDEN collapses two distinct error states.",
+    "Vocabulary changes need a codebase audit. Before changing a canonical vocabulary (CHECK constraint values, seed names, slug rename), grep for translation tables keyed on the old vocabulary. Foodie-Social Wave 2 hit this twice (OBS-026 → OBS-029, fix-005 → fix-008 chain). The grep takes 30 seconds; missing it costs a fix-forward chain. See the vocabulary-alignment-audit pattern for the full audit recipe."
+  ],
+  "qualityChecklist": [
+    "Soft-delete column (deleted_at) exists on the canonical table from migration 001",
+    "GIN trigram index on canonical.name AND alias.alias_text — verified via EXPLAIN ANALYZE on a populated test DB",
+    "Trust gate (review_status='accepted') filter is in the SQL WHERE clause, not application code",
+    "Merge endpoint runs in a single Prisma $transaction with a test that proves rollback on mid-merge failure",
+    "Strategy ordering invariant test: exact > alias > trigram_canonical > trigram_alias",
+    "Cursor stability test across two service instances",
+    "Admin guard throws a class mapping to FORBIDDEN_NOT_ADMIN, not the generic FORBIDDEN code",
+    "p95 budget for canonicalisation suggestions documented and benchmarked against populated DB",
+    "Audit-feed query is a single SELECT — no JOINs across an audit table (provenance lives on alias rows)",
+    "Read surfaces filter `WHERE deleted_at IS NULL` for canonical queries",
+    "GraphQL resolvers wrap @Args() with shared ArgsTyped decorator (or graphql:generate uses tsc/swc-node)"
+  ],
+  "learnedFrom": [
+    {
+      "feature": "foodie-social-wave-2",
+      "project": "foodie-social",
+      "pr": null,
+      "date": "2026-05-06"
+    }
+  ],
+  "candidate": true,
+  "candidateNote": "Single-source pattern (Foodie-Social Wave 2 — dish + venue canonical surfaces). Will be promoted to a full pattern when a second consumer-social or e-commerce build adopts the canon shape. The §6.1 IP doc at apps/api/src/canon/README.md (T-W2-12) is the deep reference; this pattern file is the planning-time hint that surfaces it.",
+  "createdAt": "2026-05-06",
+  "updatedAt": "2026-05-06"
+}

@@ -1,0 +1,55 @@
+{
+  "name": "layout-aware-component-test",
+  "version": 1,
+  "status": "candidate",
+  "candidateNote": "Emerged from reading-engagement (mocked IntersectionObserver missed a zero-area sentinel production bug + an effect-deps bug) and is adjacent to article-search (keyboard-focus ACs slipped past unit tests). Promote to stable on next delivery where a DOM-runtime-dependent component is shipped with a Playwright smoke test alongside unit tests.",
+  "description": "Testing strategy for components whose correctness depends on browser-runtime behaviour that jsdom + mocked Web APIs cannot model: IntersectionObserver intersection, focus trapping, scroll position, ResizeObserver, animation-frame timing, pointer events, virtualised lists.",
+  "matchSignals": [
+    "IntersectionObserver",
+    "ResizeObserver",
+    "MutationObserver",
+    "focus trap",
+    "keyboard navigation",
+    "scrollIntoView",
+    "virtualised",
+    "sentinel",
+    "infinite scroll",
+    "sticky",
+    "viewport"
+  ],
+  "decisionRule": "If a component's observable behaviour depends on computed layout, real viewport intersection, real focus management, or real event ordering, mocked-DOM unit tests are necessary but insufficient. Add a Playwright smoke test that exercises the behaviour in a real browser.",
+  "mockedUnitTestLimits": [
+    "jsdom does not compute layout: element.getBoundingClientRect() returns zeros; CSS does not affect dimensions.",
+    "Mocked IntersectionObserver bypasses the browser's intersection logic entirely — the mock fires whenever the test tells it to, regardless of whether the target has any layout area.",
+    "Focus management in jsdom is approximate — tabindex order, programmatic focus, and focus trapping behave differently than in real browsers.",
+    "scrollIntoView, scrollTo, and element.scrollTop are stubs in jsdom — they don't model smooth behaviour or boundary clamping.",
+    "Animation and transition events don't fire in jsdom unless explicitly dispatched."
+  ],
+  "recommendedLayering": [
+    {
+      "layer": "unit (vitest + jsdom)",
+      "validates": "the component calls the right handler with the right arguments when given the right inputs — handler wiring and logic",
+      "does_not_validate": "whether the real browser would ever produce those inputs"
+    },
+    {
+      "layer": "smoke (playwright)",
+      "validates": "against a real browser, the component renders with non-zero layout where needed, the observer fires on scroll, focus moves correctly, keyboard nav does what a user expects",
+      "minimalScope": "one happy-path scenario per DOM-runtime dependency — not full feature coverage"
+    }
+  ],
+  "gotchas": [
+    "Sentinels for IntersectionObserver must have non-zero layout area (width + height ≥ 1px). A zero-size element can satisfy isIntersecting=true in jsdom mocks but never fire in real browsers.",
+    "IntersectionObserver must be re-attached when the target element unmounts and remounts (e.g., inside a collapsed accordion). Add the mount-gating state to the effect's dependency array.",
+    "When asserting on focus trap / keyboard nav, wrap interactions in userEvent.tab() / userEvent.keyboard() — fireEvent does not model focus state transitions correctly.",
+    "Do not assert on offsetWidth/offsetHeight or bounding rects in jsdom — they are always zero. Move those assertions to Playwright.",
+    "When the callback path depends on event ordering (e.g., setState before scrollIntoView), test both orderings explicitly; or wrap the side-effecting call in try/catch so a throw cannot block state."
+  ],
+  "verifyChecklistAdditions": [
+    "Does this component use IntersectionObserver, ResizeObserver, MutationObserver, or animation events? → flag for layout-aware test.",
+    "Does this component manage focus programmatically or trap focus? → flag for layout-aware test.",
+    "Does this component depend on scroll position or sticky behaviour? → flag for layout-aware test.",
+    "Do the unit tests mock any Web API constructor? → audit whether the mock could mask a real-browser bug."
+  ],
+  "learnedFrom": ["reading-engagement"],
+  "relatedDeliveries": ["article-search"]
+}
