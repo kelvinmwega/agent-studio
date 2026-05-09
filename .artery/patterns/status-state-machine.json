@@ -1,0 +1,91 @@
+{
+  "name": "status-state-machine",
+  "version": 1,
+  "description": "Explicit status lifecycle for a domain entity — transition graph, Zod discriminated union, Prisma enum, UI status badge",
+  "matchSignals": [
+    "status",
+    "state machine",
+    "workflow",
+    "transition",
+    "lifecycle",
+    "pending",
+    "in progress",
+    "completed",
+    "cancelled",
+    "approved",
+    "rejected"
+  ],
+  "typicalTasks": [
+    {
+      "title": "Status enum: Prisma schema + TypeScript union",
+      "agent": "senior-backend-engineer",
+      "complexity": "S",
+      "notes": "Define the Prisma enum and a matching TypeScript as-const object (not a TS enum — use as const + union type per CLAUDE.md). Add an index on the status field for filtered list queries. Document valid transitions in a comment block next to the type."
+    },
+    {
+      "title": "Transition validator",
+      "agent": "senior-backend-engineer",
+      "complexity": "S",
+      "notes": "Extract a pure isValidTransition(from, to) function in src/lib/. It must be tested in isolation — state machine logic is business-critical. Define the allowed transitions as a record/map, not a switch statement. WARNING — Pattern gotcha: JSON fields in the status history should be parsed with try/catch — JSON.parse throws on malformed input and will crash the request."
+    },
+    {
+      "title": "Zod schema for status transition inputs",
+      "agent": "senior-backend-engineer",
+      "complexity": "S",
+      "notes": "Use Zod discriminated union if different statuses have different required fields (e.g., a cancellation reason is required when transitioning to CANCELLED). WARNING — Pattern gotcha: use .min(0) not .positive() for numeric fields — .positive() rejects 0 which may be a valid boundary value."
+    },
+    {
+      "title": "Server Action: update status",
+      "agent": "senior-backend-engineer",
+      "complexity": "M",
+      "notes": "Validate the transition with isValidTransition() before the Prisma write. Return a typed error if the transition is invalid. Always scope the Prisma update to where: { id, workshopId } — not where: { id } alone. Write the transition to a status history log if the model includes one."
+    },
+    {
+      "title": "Status badge UI component",
+      "agent": "senior-frontend-engineer",
+      "complexity": "S",
+      "notes": "Map each status value to a colour and label. Use shadcn/ui Badge. Keep the mapping in a const record so it is easy to extend. WARNING — Pattern gotcha: ensure Decimal values (e.g., labour cost, parts cost) are formatted consistently — use the same utility function in both list and detail views."
+    },
+    {
+      "title": "Status transition controls (action buttons/dropdown)",
+      "agent": "senior-frontend-engineer",
+      "complexity": "M",
+      "notes": "Show only valid next statuses for the current status — derive this from the same transition map used by the validator. Use shadcn/ui DropdownMenu or explicit action buttons depending on the number of transitions. Confirm destructive transitions (cancel, reject) with an AlertDialog."
+    },
+    {
+      "title": "Unit tests: transition validator",
+      "agent": "senior-backend-engineer",
+      "complexity": "M",
+      "notes": "Test every valid transition (positive). Test every invalid transition for each starting state (negative — should throw or return false). Test that JSON.parse errors in status history are handled gracefully. Test cross-tenant isolation on the update action."
+    }
+  ],
+  "typicalWaves": 3,
+  "gotchas": [
+    "JSON.parse in Zod transforms or status history parsing: always wrap in try/catch. JSON.parse throws a SyntaxError on malformed input — it does not return null. A malformed history entry should be skipped or returned as null, not crash the request.",
+    ".positive() rejects 0: use .min(0) for non-negative numeric fields. A mileage of 0 is valid for a new vehicle; .positive() would reject it with a confusing error.",
+    "Structural multi-tenant on writes: use where: { id, workshopId } not where: { id } for ALL write mutations (update AND delete). Read queries alone are not enough — the write path is the security boundary.",
+    "Decimal formatting consistency: use the same formatting utility in every view that displays monetary or decimal values. Inconsistent .toFixed() calls across list vs detail vs form will display different values for the same record.",
+    "Invalid transition error UX: return a typed error from the Server Action and display it inline — do not let the UI show an optimistic success and then silently fail.",
+    "Empty string in status filter: guard optional status filters with a truthy check, not != null. Empty string passes != null and will be passed to Prisma, matching nothing."
+  ],
+  "qualityChecklist": [
+    "Every valid and invalid transition is covered by unit tests",
+    "JSON.parse calls in status history parsing are wrapped in try/catch",
+    "Write mutations use where: { id, workshopId } (not where: { id } alone)",
+    "Decimal values formatted consistently across list, detail, and form views",
+    "Status badge and transition controls derive from the same transition map",
+    "Destructive transitions (cancel, reject) require confirmation"
+  ],
+  "learnedFrom": [
+    {
+      "feature": "job-cards",
+      "project": "fleet-management",
+      "pr": 19,
+      "date": "2026-04-10"
+    }
+  ],
+  "candidate": true,
+  "candidateNote": "Single-source pattern (job-cards only). Needs validation from a second delivery before considered stable.",
+  "createdAt": "2026-04-11",
+  "updatedAt": "2026-04-11"
+}

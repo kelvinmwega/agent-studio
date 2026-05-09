@@ -1,0 +1,76 @@
+{
+  "name": "vocabulary-alignment-audit",
+  "version": 1,
+  "description": "Orchestrator-side process pattern — before changing a canonical vocabulary, grep the codebase for defensive translation tables keyed on the old vocabulary and fold the cleanup into the same fix scope, or schedule a follow-up explicitly",
+  "matchSignals": [
+    "canonical vocabulary",
+    "string CHECK",
+    "enum rename",
+    "slug rename",
+    "seed reconciliation",
+    "translation table",
+    "mapping table",
+    "vocabulary divergence",
+    "fix-forward chain",
+    "silent data drift"
+  ],
+  "typicalTasks": [
+    {
+      "title": "Orchestrator pre-dispatch audit — grep for translation tables",
+      "agent": "delivery-orchestrator",
+      "complexity": "S",
+      "notes": "Before scoping a fix-task envelope that changes a canonical vocabulary (CHECK constraint values, seed names, slug rename, enum-shaped const), run: `git grep -nE \"(['\\\"])(<old_value_1>|<old_value_2>|...)\\1\" -- ':!**/*.test.ts'`. Any hit is in scope; either fold the cleanup into the fix or schedule an explicit follow-up. WARNING — Pattern gotcha: defensive translation tables are invisible during periods of vocabulary divergence (typically when an API contract is being firmed up and the FE pre-empts a backend change with a defensive map). They become stale silently the moment the divergence is reconciled — the table now maps to itself with stale entries."
+    },
+    {
+      "title": "Fix-task envelope — vocabulary-change audit step",
+      "agent": "delivery-orchestrator",
+      "complexity": "S",
+      "notes": "Add to fix-task envelope template (only when the fix changes a canonical vocabulary): 'Vocabulary-change audit. Before scoping the fix as backend-only or single-file, run: `git grep -nE \"(['\\\"])(<old_value_1>|<old_value_2>)\\1\" -- ':!**/*.test.ts'`. Any hit is in scope; fold the cleanup into the fix or schedule a follow-up explicitly. Document the audit result in the task return.'"
+    },
+    {
+      "title": "Engineer execution — codebase grep + scope expansion",
+      "agent": "senior-backend-engineer",
+      "complexity": "S",
+      "notes": "Run the audit grep at the start of the fix task. If hits exist beyond the envelope's scope, EITHER expand the fix to include them (preferred for additive cleanups) OR document the deferred surfaces explicitly so the orchestrator can dispatch a follow-up immediately. Do NOT ship the fix knowing a translation table is now stale — silent data drift is worse than an extended fix scope."
+    },
+    {
+      "title": "Regression test — set-equality assertion",
+      "agent": "senior-backend-engineer",
+      "complexity": "S",
+      "notes": "When reconciling two vocabularies (e.g. FE seed and backend algorithm), add a regression test that asserts SET EQUALITY between them: `expect(new Set(API_VOCAB_V1)).toEqual(new Set(SEED_VOCAB))`. The test is one line; it catches the next divergence at CI time, not at integration time. Foodie-Social Wave 2 fix-005 added exactly this test for `CUISINE_TAGS_V1` ↔ `apps/api/prisma/seeds/cuisines.ts`."
+    },
+    {
+      "title": "Type-derivation refactor — derive from canonical, not duplicate",
+      "agent": "senior-frontend-engineer",
+      "complexity": "S",
+      "notes": "After reconciling vocabularies, replace any duplicate type with a derived one: `type ApiCuisineTag = (typeof API_CUISINE_TAGS_V1)[number]`. The defensive translation table goes away entirely; the type system enforces alignment at compile time. Round-trip test: 'every value in the canonical array survives serialise → deserialise; unknowns drop deterministically'."
+    }
+  ],
+  "typicalWaves": 1,
+  "gotchas": [
+    "Defensive translation tables are invisible until you grep for them. They are usually written during periods of vocabulary divergence (FE pre-empts a backend change) and never removed when the divergence is reconciled. The grep takes 30 seconds; missing it costs a fix-forward chain.",
+    "The grep pattern matters. `git grep -nE \"(['\\\"])(<value>)\\1\"` matches quoted occurrences and skips identifiers. Without the quote-anchoring, you get hundreds of false positives from variable names. Exclude `**/*.test.ts` to keep the result set actionable; the test files often legitimately reference old vocabulary in regression tests for the rename itself.",
+    "Backend-only fixes for a vocabulary change are almost always wrong. If the FE consumes the vocabulary, there is at minimum a type definition to update; in practice, there is also one or more defensive maps in client code. 'Backend-only' as a scoping decision should be a red flag for a vocabulary fix.",
+    "Fix-forward chains accumulate silently. Each commit looks correct in isolation; the bug only surfaces at integration test time. Foodie-Social Wave 2's OBS-026 → fix-005 → OBS-029 → fix-008 is the canonical example: the product-correctness bug was DISPLACED, not eliminated, until the second fix closed the loop.",
+    "Set-equality regression tests are one line. They pay for themselves the first time someone adds or removes a value and forgets to update the other side. `expect(new Set(A)).toEqual(new Set(B))` is the cheapest possible insurance against the next divergence."
+  ],
+  "qualityChecklist": [
+    "Fix-task envelope includes the vocabulary-change audit grep (when applicable)",
+    "Engineer return documents the audit result (hits found / no hits)",
+    "Set-equality regression test exists between any two surfaces that share the canonical vocabulary",
+    "Defensive translation tables removed entirely (or documented if intentionally retained)",
+    "Type derivation uses `(typeof X)[number]` rather than duplicate string-literal unions"
+  ],
+  "learnedFrom": [
+    {
+      "feature": "foodie-social-wave-2",
+      "project": "foodie-social",
+      "pr": null,
+      "date": "2026-05-06"
+    }
+  ],
+  "candidate": true,
+  "candidateNote": "Single-source pattern (Foodie-Social Wave 2 — OBS-026 → OBS-029 cuisine-vocabulary chain). Promotes to a full pattern when a second build hits a similar vocabulary-divergence reconciliation. The audit step is a one-line addition to the fix-task envelope template — adopt eagerly even before promotion.",
+  "createdAt": "2026-05-06",
+  "updatedAt": "2026-05-06"
+}

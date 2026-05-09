@@ -1,0 +1,85 @@
+{
+  "name": "two-pr-security-gate",
+  "version": 1,
+  "description": "Security-pillar pattern for shipping a feature flag whose flip causes destructive or high-risk behaviour: PR-1 lands the migration + auth defences with the gate set to false; PR-2 flips the gate after a Postgres integration test (or equivalent on the target environment) confirms the cascade behaviour. Lets the migration apply against a production-shaped DB before the flag controls behaviour, and gives PR-2 a small, focused integration-test surface",
+  "matchSignals": [
+    "security pillar",
+    "feature flag",
+    "destructive operation",
+    "hard-delete",
+    "GDPR purge",
+    "admin-only operation",
+    "RBAC widening",
+    "irreversible cascade",
+    "PURGE_ENABLED",
+    "PURGE_ADMIN_ENABLED",
+    "two-PR phasing",
+    "gate flip"
+  ],
+  "typicalTasks": [
+    {
+      "title": "Identify destructive-or-high-risk flag in TDR scope",
+      "agent": "solutions-architect",
+      "complexity": "S",
+      "notes": "Triggers: the TDR introduces a feature flag whose 'true' position causes (a) hard-delete of any row, (b) admin-only privileged operations, (c) RBAC widening, (d) secret-store writes, (e) irreversible data transforms (anonymisation, encryption rotation), or (f) any operation that cannot be reversed by a subsequent flag flip. Non-destructive flags (read-only feature toggles, A/B test arms, telemetry sampling) do NOT need this pattern — same-PR flip is fine for those."
+    },
+    {
+      "title": "PR-1: ship migration + auth defences + gate=false",
+      "agent": "senior-devops-engineer (or appropriate per pillar)",
+      "complexity": "M",
+      "notes": "PR-1 contents: (a) any schema migration the flag's behaviour requires, (b) the auth defences (input validation, RBAC checks, audit logging) the flagged operation requires, (c) the flag itself, declared with default value `false`, (d) unit tests covering the gate=false path (every code path must short-circuit cleanly when the gate is off). PR-1 is safe to merge — the gate is off, no behaviour change. WARNING — Pattern gotcha: the gate=false short-circuit MUST be the FIRST check in the flagged code path. A gate=false branch that runs after the side-effecting code is a logic error that defeats the pattern's safety property."
+    },
+    {
+      "title": "Apply migration against staging or prod-shaped DB",
+      "agent": "senior-devops-engineer",
+      "complexity": "S",
+      "notes": "Between PR-1 merge and PR-2 dispatch, the migration applies against staging (or whatever environment the next gate run validates against). Capture the dry-run output if the migration is destructive at apply-time (DROP COLUMN, ALTER COLUMN with data loss); review with the SA. WARNING — Pattern gotcha: if the migration cannot be applied against staging before PR-2 lands, the pattern fails open — PR-2 flips the gate against a code path whose schema preconditions haven't been validated. In that case, defer PR-2 until staging catches up; don't paper over with a same-PR flip."
+    },
+    {
+      "title": "PR-2: flip the gate + integration test",
+      "agent": "senior-devops-engineer (or appropriate per pillar)",
+      "complexity": "S",
+      "notes": "PR-2 contents: (a) the flag flip from `false` to `true` (typically a single-line config change or env-var update), (b) an integration test (Postgres or equivalent) that exercises the flagged operation end-to-end against a production-shaped database. The integration test is the gate that protects PR-2 — if it fails, the gate stays off. WARNING — Pattern gotcha: PR-2 should be SMALL — ideally <100 LOC including the test. A large PR-2 hides the gate flip in unrelated changes; reviewers miss the safety-critical line. If PR-2 needs to be larger, split the unrelated changes into a PR-3."
+    },
+    {
+      "title": "Update state.decisions[].implementedBy with both PR SHAs",
+      "agent": "delivery-orchestrator",
+      "complexity": "S",
+      "notes": "When PR-2 merges, update state.decisions[].implementedBy to cite BOTH PR SHAs (PR-1 for the migration + defences, PR-2 for the gate flip + integration test). The closure pattern (architectural-routing-closure) extends naturally — the loop closes when both PRs land, not just one."
+    }
+  ],
+  "typicalWaves": 1,
+  "gotchas": [
+    "The gate=false short-circuit MUST be the first check in the flagged code path. If side effects happen before the gate check, PR-1 has already changed behaviour despite the flag being off — the safety property is gone.",
+    "Do not apply to non-destructive flags. Read-only feature toggles, A/B test arms, telemetry sampling, UI variant flags — same-PR flip is fine for these. Two-PR phasing for non-destructive flags wastes orchestration overhead.",
+    "PR-2 must be small. A large PR-2 hides the gate flip in unrelated changes; reviewers miss the safety-critical line. Ideally <100 LOC including the integration test. If PR-2 grows, split unrelated changes into a PR-3.",
+    "The integration test in PR-2 must run against a production-shaped DB (Postgres in CI via testcontainers, ephemeral RDS, LocalStack-equivalent). Mocking the DB defeats the pattern's purpose — the whole point is to verify cascade behaviour against a real schema.",
+    "If staging cannot apply the migration before PR-2 lands, defer PR-2. Do not paper over with a same-PR flip. The pattern's safety property depends on the migration being live and validated before the gate flips.",
+    "TDR text must explicitly name (a) the gate variable, (b) its initial value (false), (c) the PR-2 integration-test gate, and (d) any rollback procedure if the integration test fails after PR-1 has merged. PR-2's commit message must cite the TDR section that names the integration-test gate. Without these, future maintainers can't reconstruct the safety reasoning."
+  ],
+  "qualityChecklist": [
+    "TDR identifies the flag as destructive-or-high-risk",
+    "PR-1 ships migration + auth defences + gate=false (initial value)",
+    "PR-1's gate=false short-circuit is the first check in the flagged code path",
+    "Migration applies cleanly against staging (or equivalent prod-shaped DB) before PR-2 dispatches",
+    "PR-2 contains only the gate flip + integration test (no unrelated changes)",
+    "Integration test runs against a production-shaped Postgres / RDS / equivalent — not a mock",
+    "state.decisions[].implementedBy cites both PR-1 and PR-2 SHAs",
+    "TDR text names the gate variable, initial value, PR-2 gate, and rollback procedure"
+  ],
+  "learnedFrom": [
+    {
+      "feature": "foodie-social-wave-4",
+      "project": "foodie-social",
+      "tdr": "TDR-014",
+      "phase1PR": "f182da2 (folded into wave-4 PR #4 at f41e5fe)",
+      "phase2PR": "pending — Wave 5 carryover",
+      "flag": "PURGE_ADMIN_ENABLED",
+      "date": "2026-05-09"
+    }
+  ],
+  "candidate": true,
+  "candidateNote": "Single-source pattern (Foodie-Social Wave 4 — TDR-014's two-PR phasing for the gdpr-purge admin-sentinel auth gate). Lifts to a full pattern when a second TDR adopts the same phasing for a different security-pillar flag. The pattern's value is highest for GDPR / privacy / RBAC features where the migration's safety must be validated before the flag controls behaviour.",
+  "createdAt": "2026-05-09",
+  "updatedAt": "2026-05-09"
+}

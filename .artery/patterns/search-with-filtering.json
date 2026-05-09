@@ -1,0 +1,93 @@
+{
+  "name": "search-with-filtering",
+  "version": 1,
+  "description": "Search + filter UI for a Prisma model — URL state, debounced input, server-side filtering",
+  "matchSignals": [
+    "search",
+    "filter",
+    "query",
+    "URL params",
+    "debounce",
+    "registration",
+    "lookup",
+    "find",
+    "searchParams"
+  ],
+  "typicalTasks": [
+    {
+      "title": "Prisma query builder helper",
+      "agent": "senior-backend-engineer",
+      "complexity": "M",
+      "notes": "Extract into src/lib/ for testability. Build a pure function that takes validated params and returns a Prisma WhereInput. Always include workshopId/tenantId in the WHERE clause — not just the primary filter. Use safeParse on URL params."
+    },
+    {
+      "title": "Zod validation schema for search/filter params",
+      "agent": "senior-backend-engineer",
+      "complexity": "S",
+      "notes": "WARNING — Pattern gotcha: Zod pipeline ordering. Transforms run AFTER validators. If you need to trim/normalise before validation, use .preprocess(). Do not use .transform() after .cuid() or .uuid() — an empty string will fail the validator before the transform can coerce it. Use .optional() with a fallback for optional filter fields."
+    },
+    {
+      "title": "Filter UI component",
+      "agent": "senior-frontend-engineer",
+      "complexity": "M",
+      "notes": "Follow existing filter pattern in the codebase. Use URL state (searchParams), not local state — this makes filters shareable and bookmarkable. WARNING — Pattern gotcha: stale closure in debounce. Use useRef to capture the latest filter values. A plain closure inside setTimeout captures values at debounce start, not at fire time — if another filter changes during the delay, the URL update will use the stale value."
+    },
+    {
+      "title": "Server component page integration",
+      "agent": "senior-frontend-engineer",
+      "complexity": "M",
+      "notes": "RSC reads searchParams, validates with safeParse (graceful fallback to defaults on invalid input), delegates to query builder. No 'use client' on the page component itself — the filter UI is the client boundary."
+    },
+    {
+      "title": "Unit tests for query builder",
+      "agent": "senior-backend-engineer",
+      "complexity": "M",
+      "notes": "Required test cases: (1) cross-tenant IDOR guard — a workshopId filter should scope results even when a valid foreign ID is provided, (2) whitespace normalisation — multi-space input should match single-space DB records, (3) empty filter fallback — no filter param should return all records, not zero records, (4) count query parity — if you have a separate count query for pagination, it MUST use the same WHERE clause as the data query."
+    },
+    {
+      "title": "Component tests for filter UI",
+      "agent": "senior-frontend-engineer",
+      "complexity": "M",
+      "notes": "Test debounce behaviour with fake timers (vi.useFakeTimers). Test stale closure prevention — simulate changing a second filter during the debounce delay and verify the URL update uses the latest values for both filters."
+    }
+  ],
+  "typicalWaves": 3,
+  "gotchas": [
+    "Zod pipeline ordering: .transform() runs on already-validated output. If you need to normalise before validation (e.g., trim whitespace, coerce empty string to undefined), use .preprocess() or reorder the pipeline.",
+    "Debounce + URL state stale closure: use useRef to capture the latest filter values inside the debounce callback. A plain closure over component state captures the value at debounce start — if another filter changes during the delay, the URL update fires with the stale value.",
+    "Whitespace normalisation: multi-space input does not match single-space DB records. Normalise input with .replace(/\\s+/g, ' ').trim() before the Prisma query.",
+    "safeParse over .parse() for URL params: a malformed shared link should render default state, not a 500 error. Always use safeParse with a fallback object.",
+    "Cross-tenant reads AND writes: always include workshopId/tenantId in WHERE clauses. This applies to data queries AND count queries AND write mutations. Missing it on writes is a structural IDOR vulnerability.",
+    "Count query parity: if pagination uses a separate count query, it must share the exact same WHERE clause as the data query. A count query without the filter returns the wrong total."
+  ],
+  "qualityChecklist": [
+    "Cross-tenant isolation test exists (workshopId scopes results even when foreign ID is valid)",
+    "Stale closure prevention verified (useRef pattern or cleanup function in useEffect)",
+    "Input normalisation handles multi-space and leading/trailing whitespace",
+    "URL params validated with safeParse — malformed params render defaults, not errors",
+    "Count query (if present) uses identical WHERE clause to data query",
+    "Empty filter returns all records (not zero records)"
+  ],
+  "learnedFrom": [
+    {
+      "feature": "vehicle-search",
+      "project": "fleet-management",
+      "pr": 17,
+      "date": "2026-04-09"
+    },
+    {
+      "feature": "service-search",
+      "project": "fleet-management",
+      "pr": 18,
+      "date": "2026-04-10"
+    },
+    {
+      "feature": "customer-search",
+      "project": "fleet-management",
+      "pr": 19,
+      "date": "2026-04-10"
+    }
+  ],
+  "createdAt": "2026-04-11",
+  "updatedAt": "2026-04-11"
+}

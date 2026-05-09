@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "orchestration": {
+    "defaultMode": "studio",
+    "modes": {
+      "studio": {
+        "description": "Full 4-phase pipeline: explore → plan → execute → verify",
+        "phases": ["explore", "plan", "execute", "verify"],
+        "approvalGates": ["design", "plan", "pr"],
+        "autoRetry": true,
+        "maxRetries": 1
+      },
+      "sprint": {
+        "description": "Fast execution for well-understood patterns — skip explore, minimal planning",
+        "phases": ["plan", "execute", "verify"],
+        "approvalGates": ["pr"],
+        "autoRetry": true,
+        "maxRetries": 1
+      }
+    }
+  },
+  "execution": {
+    "maxParallelTasks": 3,
+    "taskTimeoutMinutes": 45,
+    "useWorktrees": true,
+    "featureBranchPrefix": "feat/",
+    "worktreeLocation": "sibling",
+    "worktreeLocationNote": "'sibling' = ../project-worktrees/task-xxx (outside repo, avoids glob pollution). 'inRepo' = .artery/worktrees/task-xxx (inside repo, requires tooling exclusions).",
+    "mergeStrategy": "sequential-rebase",
+    "mergeStrategyNote": "'sequential-rebase' = merge worktree commits back to feature branch one at a time via cherry-pick (avoids merge commits, preserves linear history). 'merge-commit' = git merge (preserves branch topology but adds noise)."
+  },
+  "agents": {
+    "orchestrator": "delivery-orchestrator",
+    "orchestratorNote": "As of 2026-04-24, orchestration is owned by delivery-orchestrator (split from studio-director). The Studio Director owns Intake Phase 1 (Discovery) and produces the Discovery Brief as the handoff asset. See docs/reviews/SD-ORCHESTRATOR-SPLIT-DESIGN.md.",
+    "strategist": "studio-director",
+    "explorer": "solutions-architect",
+    "planner": "tech-lead",
+    "reviewer": "tech-lead",
+    "engineers": [
+      "senior-frontend-engineer",
+      "senior-backend-engineer",
+      "senior-devops-engineer",
+      "fullstack-mern-engineer"
+    ]
+  },
+  "quality": {
+    "requireTests": true,
+    "requireSpecVerification": true,
+    "requireCodeReview": true,
+    "tddEnforcement": "recommended"
+  },
+  "stateManagement": {
+    "maxFixLoops": 2,
+    "staleTaskTimeoutMinutes": 60,
+    "archiveOnComplete": true,
+    "multiFeature": true,
+    "multiFeatureNote": "When true, state files are named .artery/state-<slug>.json to support concurrent features. The resume skill accepts a slug to select which feature."
+  },
+  "learning": {
+    "enableRetrospective": true,
+    "enableRetrospectiveNote": "When true, the Delivery Orchestrator runs /workflow:retrospective (via the Tech Lead) after each completed feature. Set to false to skip retrospectives (e.g., during rapid iteration where the overhead isn't worth it).",
+    "enablePatternLookup": true,
+    "enablePatternLookupNote": "When true, the task-breakdown skill checks .artery/patterns/ for matching templates before planning. Set to false to always plan from scratch.",
+    "patternMatchThreshold": 2,
+    "patternMatchThresholdNote": "Minimum number of matchSignals that must align with the feature brief/design keywords for a pattern to be considered a match.",
+    "patternCreationThreshold": 2,
+    "patternCreationThresholdNote": "Minimum number of deliveries of the same type before extracting a reusable pattern. After just one delivery, note it as a candidate but don't create the JSON file."
+  },
+  "paths": {
+    "state": ".artery/state.json",
+    "stateMultiFeature": ".artery/state-<slug>.json",
+    "stateNote": "When multiFeature is true, use stateMultiFeature pattern. When false, use state. Resume skill and Delivery Orchestrator both read this config to determine which path to use.",
+    "plans": ".artery/plans/",
+    "archive": ".artery/archive/",
+    "features": "docs/features/",
+    "worktrees": "../project-worktrees/",
+    "worktreesNote": "Derived from worktreeLocation. 'sibling' = ../project-worktrees/. 'inRepo' = .artery/worktrees/. Update this if you change worktreeLocation.",
+    "patterns": ".artery/patterns/",
+    "retrospectives": ".artery/retrospectives/",
+    "recommendations": ".artery/recommendations/"
+  }
+}

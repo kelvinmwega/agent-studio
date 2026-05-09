@@ -1,0 +1,74 @@
+{
+  "name": "lambda-coverage-exclusion",
+  "version": 1,
+  "description": "Workspace-default Vitest coverage exclusion for new Lambda packages — exclude production-wiring shims (adapters.ts, metrics.ts, AWS SDK wrappers) so coverage thresholds apply to orchestration logic, not un-unit-testable SDK call sites. Codifies the pattern surfaced repeatedly via per-package fix-loop in apps/<lambda-name>/vitest.config.ts files",
+  "matchSignals": [
+    "new Lambda package",
+    "apps/<lambda-name>",
+    "vitest.config.ts",
+    "coverage threshold",
+    "AWS SDK shim",
+    "adapters.ts",
+    "metrics.ts",
+    "CloudWatch metrics",
+    "production-wiring",
+    "coverage-gate fix-loop",
+    "Lambda scaffold"
+  ],
+  "typicalTasks": [
+    {
+      "title": "Identify production-wiring files in new Lambda package",
+      "agent": "senior-devops-engineer",
+      "complexity": "S",
+      "notes": "Production-wiring files wrap external SDK calls and emit side-effects (CloudWatch metrics, S3 puts, SES sends). They are not unit-testable in the conventional sense — mocking the SDK at this layer reproduces the SDK contract, not project behaviour. Typical files: apps/<lambda-name>/src/adapters.ts (SDK call wrappers), apps/<lambda-name>/src/metrics.ts (CloudWatch emitters), apps/<lambda-name>/src/infrastructure/** (any SDK or environment wrapper). Identify these at scaffold time, not at coverage-gate-failure time."
+    },
+    {
+      "title": "Apply workspace-default exclusion via shared base config",
+      "agent": "senior-devops-engineer",
+      "complexity": "S",
+      "notes": "Preferred shape: a shared vitest.config.base.ts at the workspace root (or under tools/vitest/) that defines the default exclusion list; per-Lambda vitest.config.ts extends it with `defineConfig(mergeConfig(base, { ... }))`. Alternative shape (if base config is not yet introduced): documented exclusion list in apps/<name>/vitest.config.ts copied verbatim from a reference Lambda. Default exclusions: ['src/adapters.ts', 'src/metrics.ts', 'src/infrastructure/**']. WARNING — Pattern gotcha: copy-the-list pattern is error-prone (W4 W4-COVERAGE-GATE-DRIFT was caused by stale exclusion lists in privacy-export referencing files that no longer exist; gdpr-purge missed metrics.ts because it was added post-scaffold). Shared base config eliminates the copy-drift class entirely."
+    },
+    {
+      "title": "Verify coverage threshold applies to orchestration layer, not shims",
+      "agent": "senior-devops-engineer",
+      "complexity": "S",
+      "notes": "After exclusion is configured, run `pnpm --filter <lambda> test --coverage` and confirm: (a) the orchestration layer (handler.ts, the use-case layer) is in the coverage report; (b) the excluded files are not in the report; (c) the coverage threshold (typically 80% lines per TDR-003) applies and passes. WARNING — Pattern gotcha: an over-eager exclusion list that excludes the handler itself produces a green coverage gate with zero meaningful coverage. The exclusion list should be the smallest possible — only files that wrap external SDK calls."
+    },
+    {
+      "title": "Document the exclusion convention in package README or CLAUDE.md",
+      "agent": "senior-devops-engineer",
+      "complexity": "S",
+      "notes": "When a future engineer adds metrics.ts or a new SDK wrapper to an existing Lambda, they should know to update the exclusion list (or, with shared base config, to name the new file in the package-level extension). A one-paragraph note in apps/<lambda-name>/README.md (or in the workspace CLAUDE.md if patterns are shared there) captures the convention. WARNING — Pattern gotcha: the convention dies the moment it's not written down. W4's per-Lambda exclusion-list drift was a documentation gap, not a knowledge gap."
+    }
+  ],
+  "typicalWaves": 1,
+  "gotchas": [
+    "Copy-the-list across Lambda packages is the worst version of this pattern. Stale entries (privacy-export had three nonexistent files in W4) accumulate silently because vitest doesn't error on excluding a file that doesn't exist. Use a shared base config or generate the exclusion list mechanically; do not copy-paste between packages.",
+    "Production-wiring files are NOT all 'untestable' in absolute terms — they're untestable in unit-test terms (you'd be testing the SDK contract). Integration tests in CI (LocalStack, ephemeral DB) cover the orchestration → shim → SDK flow. Excluding shims from unit-coverage does not mean they're not tested; it means they're tested at a different layer.",
+    "The exclusion list should be the SMALLEST possible. An over-eager list that excludes handler.ts or the orchestration layer produces a green coverage gate with zero meaningful coverage. Audit additions to the list at PR review time.",
+    "When adding a new SDK wrapper or metrics file to an existing Lambda, update the exclusion list in the same commit. Failing to update is one of the W4-class drifts (gdpr-purge missed metrics.ts because it was added post-scaffold)."
+  ],
+  "qualityChecklist": [
+    "apps/<lambda-name>/vitest.config.ts excludes production-wiring shims (adapters.ts, metrics.ts, AWS SDK wrappers)",
+    "Excluded files are limited to those that wrap external SDK calls or emit side-effects (no orchestration, no use-case logic)",
+    "Coverage threshold (per TDR-003) passes against the un-excluded code",
+    "If a shared base config exists, the package extends it rather than redefining the exclusion list",
+    "If a new SDK wrapper is added in a later commit, the exclusion list is updated in the same commit",
+    "Exclusion convention is documented in apps/<lambda-name>/README.md or the workspace CLAUDE.md"
+  ],
+  "learnedFrom": [
+    {
+      "feature": "foodie-social-wave-4",
+      "project": "foodie-social",
+      "obs": "OBS-W4-COVERAGE-GATE-DRIFT",
+      "affectedPackages": ["apps/gdpr-purge", "apps/privacy-export"],
+      "implementedBy": "48dade2",
+      "pr": null,
+      "date": "2026-05-09"
+    }
+  ],
+  "candidate": true,
+  "candidateNote": "Single-source pattern (Foodie-Social Wave 4 — gdpr-purge + privacy-export coverage exclusion drift, both fixed in 48dade2). Lifts to a full pattern when a second project's Lambda scaffold confirms the convention. The pattern's value is highest in workspaces that ship 3+ Lambdas — single-Lambda projects don't see the recurring class.",
+  "createdAt": "2026-05-09",
+  "updatedAt": "2026-05-09"
+}

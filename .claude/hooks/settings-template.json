@@ -1,0 +1,91 @@
+{
+  "_comment": "Claude Code settings template — hooks configuration",
+  "_comment_usage": "Merge the 'hooks' block into your .claude/settings.json (project-scoped) or ~/.claude/settings.json (user-scoped). See README.md for details.",
+
+  "hooks": {
+    "_comment_session_start": "SessionStart fires once when a session begins. Inject context here. Belongs in project-scoped .claude/settings.json",
+    "SessionStart": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash .claude/hooks/scripts/session-context-inject.sh"
+          }
+        ]
+      }
+    ],
+
+    "_comment_pre_tool_use": "PreToolUse fires BEFORE a tool executes. Exit code 2 blocks the call and feeds the error back to Claude.",
+    "PreToolUse": [
+      {
+        "_comment": "Guard sensitive files — blocks edits to .env, *.pem, *.key, terraform.tfvars, secrets.tf",
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash .claude/hooks/scripts/guard-sensitive-files.sh"
+          }
+        ]
+      }
+    ],
+
+    "_comment_post_tool_use": "PostToolUse fires AFTER a tool succeeds. Used for formatting, type-checking, and test runs.",
+    "PostToolUse": [
+      {
+        "_comment": "Auto-format: Prettier for TS/JS/TSX/JSX/JSON/CSS/MD, terraform fmt for .tf",
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash .claude/hooks/scripts/format-on-save.sh"
+          }
+        ]
+      },
+      {
+        "_comment": "Type-check TypeScript files after edit (advisory — does not block)",
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash .claude/hooks/scripts/typecheck-on-save.sh"
+          }
+        ]
+      },
+      {
+        "_comment": "Auto-run Vitest when a *.test.ts or *.spec.ts file is saved",
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash .claude/hooks/scripts/test-on-change.sh"
+          }
+        ]
+      },
+      {
+        "_comment": "Audit log — appends every Bash command Claude runs to .claude/logs/audit.log",
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash .claude/hooks/scripts/audit-log.sh"
+          }
+        ]
+      }
+    ],
+
+    "_comment_stop": "Stop fires when Claude finishes responding. Belongs in user-scoped ~/.claude/settings.json so it works across all projects.",
+    "Stop": [
+      {
+        "_comment": "Desktop notification when Claude finishes a task (macOS / Linux). Move to ~/.claude/settings.json for global use.",
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash .claude/hooks/scripts/notify-on-stop.sh"
+          }
+        ]
+      }
+    ]
+  }
+}

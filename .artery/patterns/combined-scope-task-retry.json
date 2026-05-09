@@ -1,0 +1,81 @@
+{
+  "name": "combined-scope-task-retry",
+  "version": 1,
+  "description": "Orchestrator-side retry pattern — when a held task surfaces 2+ TDRs whose drift surfaces overlap with the original task's scope, the retry envelope combines the original ACs + the TDR implementations into a single coherent task. Sequential dispatch (original task → fix-task per TDR) burns fix-loop iterations on tasks that share a single declarative surface; combined-scope retry produces one coherent commit covering all surfaces",
+  "matchSignals": [
+    "task held",
+    "task hold",
+    "engineer surfaced architectural decision",
+    "TDR routed mid-task",
+    "multiple TDRs single task",
+    "drift surface overlap",
+    "fix-loop budget",
+    "retry envelope",
+    "combined scope",
+    "schema bundling"
+  ],
+  "typicalTasks": [
+    {
+      "title": "Detect held-task + multi-TDR cluster",
+      "agent": "delivery-orchestrator",
+      "complexity": "S",
+      "notes": "Trigger conditions: a task is in 'held' status AND the held state surfaced 2+ TDRs (via SA Delivery Advisory Mode dispatch) AND the TDRs' drift surfaces overlap with each other or with the original task's scope. Inspect each TDR's §5 driftSurfaces and the original task's planned drift surfaces — if there is overlap (same file, same migration, same declarative document), combined-scope retry is the cheaper path."
+    },
+    {
+      "title": "Compose combined-scope retry envelope",
+      "agent": "delivery-orchestrator",
+      "complexity": "S",
+      "notes": "The retry envelope MUST explicitly cite: (a) the original ACs (from the held task's planned envelope), (b) every TDR ID being implemented and the TDR commit SHA, (c) the union of drift surfaces from the original task + every TDR, (d) the gate commands the engineer must run before declaring done. WARNING — Pattern gotcha: the engineer must produce a SINGLE commit covering all surfaces. A multi-commit retry breaks the pattern's coherence property and forces additional cherry-pick coordination at merge-back."
+    },
+    {
+      "title": "Dispatch retry to the appropriate engineer agent",
+      "agent": "delivery-orchestrator",
+      "complexity": "S",
+      "notes": "Agent assignment follows the dominant pillar of the combined scope. If the union of drift surfaces is data-pillar-heavy (Prisma schema, migrations), dispatch to senior-backend-engineer. If infrastructure-heavy (Terraform, Lambda handlers), senior-devops-engineer. If frontend-heavy (RSC components, client wiring), senior-frontend-engineer. WARNING — Pattern gotcha: combined scopes that span multiple pillars are normal — the agent assignment is the pillar that owns the deepest surface, not necessarily the broadest. T-W4-09's combined scope spanned data + security + infrastructure; senior-devops-engineer was correct because the deepest surface (the Lambda handler's auth defences and migration coordination) was infrastructure-shaped."
+    },
+    {
+      "title": "Verify single-commit closure at gate run",
+      "agent": "delivery-orchestrator",
+      "complexity": "S",
+      "notes": "After the retry commits, verify: (a) one commit covers every drift surface in the combined envelope, (b) state.decisions[] entries for every implemented TDR have implementedBy pointing at the same SHA, (c) gates pass (type-check, lint, OpenAPI/GraphQL drift, vitest, coverage). WARNING — Pattern gotcha: if the engineer split the retry into multiple commits despite the envelope, treat it as a process drift but don't reject the work — just note the deviation in state.errors[] and the retro. The pattern's value is in the dispatch envelope; multi-commit retries still close the loop, just less cleanly."
+    },
+    {
+      "title": "Record fix-loop budget savings in state",
+      "agent": "delivery-orchestrator",
+      "complexity": "S",
+      "notes": "When combined-scope retry replaces what would have been N+1 sequential dispatches (original retry + N fix-tasks), record the avoided dispatches in state.metrics.combinedScopeSavings or equivalent. This makes the pattern's value auditable in retros and lets future orchestrators justify the extra envelope-composition cost."
+    }
+  ],
+  "typicalWaves": 1,
+  "gotchas": [
+    "Do not apply when TDRs are independent. If TDR-A and TDR-B have non-overlapping drift surfaces and non-overlapping acceptance criteria, sequential dispatch is cheaper to verify and easier to roll back. The pattern's value is in the OVERLAP — when the surfaces share a declarative document, a migration cluster, or a Lambda handler, sequential dispatch costs more in fix-loop iterations than the bundled task costs in envelope size.",
+    "Combined-scope retries can hit the engineer's context budget. A 34-file commit (W4 T-W4-09) is at the upper end of what one engineer agent can hold coherently. If the combined scope exceeds ~40 files or ~4000 LOC, consider splitting into two paired retries (e.g., one for the data-layer changes, one for the application-layer changes that consume them) rather than one mega-retry.",
+    "The retry envelope MUST cite the original ACs verbatim. Engineers who only read the TDRs lose the original AC framing — they implement the architectural decisions but miss the original task's user-visible behaviour. Cite ACs at the top of the envelope, TDRs in a 'mid-task architectural decisions' section.",
+    "Single-commit closure is a CONTRACT, not a guideline. The pattern's coherence property depends on the implementing commit being one auditable unit. A multi-commit retry breaks the audit trail and forces the orchestrator to track multiple SHAs in state.decisions[].implementedBy for a single TDR — workable, but degrades the closure pattern's clarity.",
+    "Generalises the W3 schema-bundling rule. The W3 retro recommended bundling parallel-edits to single declarative documents (Prisma schema.prisma, OpenAPI canonical). This pattern is a more general version: any held task whose retry needs to implement multiple architectural decisions, where the surfaces overlap, should bundle. The schema-bundling rule is a special case (overlap = same declarative document)."
+  ],
+  "qualityChecklist": [
+    "Retry envelope cites original ACs verbatim",
+    "Retry envelope cites every TDR ID + TDR commit SHA being implemented",
+    "Combined drift-surface list is the union of original task + every TDR's §5 driftSurfaces",
+    "Implementing engineer produces a single commit covering all surfaces",
+    "state.decisions[] entries for every implemented TDR point at the same implementedBy SHA",
+    "Gate run after the commit is clean (no surface flagged that isn't in the combined drift-surface list)",
+    "Combined scope is documented in the retro (avoided sequential dispatches counted; budget savings noted)"
+  ],
+  "learnedFrom": [
+    {
+      "feature": "foodie-social-wave-4",
+      "project": "foodie-social",
+      "tasks": ["T-W4-09", "fix-T-W4-02-tdr-012"],
+      "tdrs": ["TDR-012", "TDR-013", "TDR-014"],
+      "implementedBy": ["33c5674", "f182da2"],
+      "pr": null,
+      "date": "2026-05-09"
+    }
+  ],
+  "candidate": true,
+  "candidateNote": "Two confirming instances within Wave 4 (T-W4-09's 34-file combined retry; T-W4-02's TDR-012 retry covering FE + REST mirror). Generalises the W3 schema-bundling rule. Lifts to a full pattern when a second wave/project produces another instance.",
+  "createdAt": "2026-05-09",
+  "updatedAt": "2026-05-09"
+}

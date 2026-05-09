@@ -1,0 +1,62 @@
+# Agent-Studio development resources.
+#
+# These services are NOT required to use Agent-Studio. The v1 memory provider
+# is file-system only. This compose file exists so that contributors developing
+# new memory providers (SQLite, Redis, Postgres) have ready test backends.
+#
+# Bring everything up:
+#   docker compose -f docker-compose.dev.yml up -d
+#
+# Bring up just one service:
+#   docker compose -f docker-compose.dev.yml up -d redis
+#
+# Tear down + clean volumes:
+#   docker compose -f docker-compose.dev.yml down -v
+#
+# All services bind to 127.0.0.1 to avoid accidental LAN exposure.
+
+name: agent-studio-dev
+
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: agent-studio-redis
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+    profiles: ["memory", "all"]
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: agent-studio-postgres
+    environment:
+      POSTGRES_USER: agent_studio
+      POSTGRES_PASSWORD: agent_studio
+      POSTGRES_DB: agent_studio
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agent_studio -d agent_studio"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+    profiles: ["memory", "all"]
+
+  # SQLite needs no service — it's a file. The future SQLite provider writes to
+  # MEMORY_SQLITE_PATH (defaults to .artery/agent-studio.db).
+
+volumes:
+  redis_data:
+    name: agent-studio-redis-data
+  postgres_data:
+    name: agent-studio-postgres-data
