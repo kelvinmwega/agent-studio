@@ -61,7 +61,7 @@ The agent's window to external data and services. Prioritise **LLM-native APIs**
 
 | Provider | Models | Notes |
 |---|---|---|
-| **Anthropic** | claude-sonnet-4-6, claude-opus-4-7 | Primary — Kai runs on Sonnet; agents on Opus |
+| **Anthropic** | claude-sonnet-4-6, claude-opus-4-8 | Primary — Kai runs on Sonnet; agents on Opus |
 | **Google Gemini** | gemini-2.5-flash, gemini-2.5-pro, gemini-3.x | Fast research, summarisation, grounding |
 | **OpenAI** | gpt-4o, o1, gpt-image-1 | Vision, image generation |
 
@@ -336,7 +336,7 @@ A well-structured system prompt has distinct layers:
 ```yaml
 ---
 name: Senior Backend Engineer
-model: claude-opus-4-7
+model: claude-opus-4-8
 description: "Specialises in NestJS, AWS Lambda, API design..."
 ---
 

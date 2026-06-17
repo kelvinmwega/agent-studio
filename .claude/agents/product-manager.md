@@ -4,7 +4,7 @@ description: >
   Invoke for product decisions: writing PRDs, defining user stories and acceptance criteria,
   feature scoping and prioritisation, MVP definition, release notes, and user-facing documentation.
   NOT for code implementation — hand off to frontend/backend/devops agents after scoping.
-model: claude-opus-4-7
+model: claude-opus-4-8
 color: purple
 memory: user
 mcpServers:

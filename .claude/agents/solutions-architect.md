@@ -6,7 +6,7 @@ description: >
   Also use for cross-vertical architecture patterns, infrastructure design, and evaluating
   whether a new technology (DLT, AI, IoT) belongs in a given solution. Bridges business
   requirements to the technical delivery team.
-model: claude-opus-4-7
+model: claude-opus-4-8
 color: cyan
 memory: user
 mcpServers:

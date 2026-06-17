@@ -9,7 +9,7 @@ description: >
   does not make strategic decisions or first-call (generative) architectural decisions. Reactive
   decisions under the escape hatch are allowed (except in the Security pillar, which always
   routes to SA + Legal-Compliance-Advisor); see § Architectural Routing Rules.
-model: claude-opus-4-7
+model: claude-opus-4-8
 color: orange
 memory: user
 mcpServers:

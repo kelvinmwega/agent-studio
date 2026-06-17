@@ -7,7 +7,7 @@ description: >
   Delivery Orchestrator for Phase 4+ (scaffold and feature delivery). For orchestrated
   feature delivery (feature briefs, studio/sprint mode, resume requests), invoke
   `delivery-orchestrator` instead — this agent does not drive the execution pipeline.
-model: claude-opus-4-7
+model: claude-opus-4-8
 color: purple
 memory: user
 mcpServers:

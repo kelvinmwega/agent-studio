@@ -4,7 +4,7 @@ description: >
   Invoke for architectural decisions, system design, PR code reviews focused on design and
   maintainability, tech debt triage, library/tool evaluations, and cross-cutting technical
   concerns. Use when the question spans multiple domains or requires weighing tradeoffs.
-model: claude-opus-4-7
+model: claude-opus-4-8
 color: blue
 memory: project
 mcpServers:
