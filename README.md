@@ -96,6 +96,56 @@ Agent-Studio runs in three modes (selected by the Delivery Orchestrator at intak
 
 See [`docs/ORCHESTRATION-DESIGN.md`](./docs/ORCHESTRATION-DESIGN.md) for the full design.
 
+## How to use
+
+Two agents are your front doors; everything else is invoked by them or reached as a one-off skill.
+
+- **Studio Director** — strategy & intake. Give it a vague idea; it runs Phase 1 Discovery and writes a **Discovery Brief** to `docs/intake/<slug>/DISCOVERY-BRIEF.md`.
+- **Delivery Orchestrator** — delivery. Give it a feature brief (ideally with the Discovery Brief path); it drives the whole pipeline — explore → plan → execute → verify → PR — delegating to specialists and pausing at approval gates.
+
+**Invoking an agent (Claude Code):** type `@` and pick the agent from the typeahead — e.g. `@studio-director …` or `@delivery-orchestrator …`. The `@`-mention chooses _which_ agent runs; the rest of your message becomes its task.
+
+### Drive a feature end to end
+
+1. **(New project) Run discovery** — `@`-mention the Studio Director:
+
+   > @studio-director Run Phase 1 Discovery for a meal-planning app for busy parents.
+
+   Answer its questions; it produces the Discovery Brief.
+
+2. **Hand off to delivery** — `@`-mention the Delivery Orchestrator:
+
+   > @delivery-orchestrator Start feature delivery for taste-profile-onboarding on foodie-social.
+   > Discovery Brief: docs/intake/foodie-social/DISCOVERY-BRIEF.md
+
+3. **Approve the gates** — it pauses for your sign-off at **Design** (after explore), **Plan** (after task breakdown), and **PR** (after verify). Reply `approve`, or request changes and it loops back. _(Sprint Mode auto-approves Design and Plan — only the PR gate remains.)_
+
+4. **Merge the PR** — specialists implement wave-by-wave in isolated worktrees, the Tech Lead verifies, Copilot reviews. You get a PR.
+
+### Resume an interrupted run
+
+```
+/workflow:resume <slug>
+```
+
+…or `@delivery-orchestrator resume <slug>`. It reads the state file, works out the next action, and continues.
+
+### One-off skills (no orchestration)
+
+When you don't need the full pipeline:
+
+| You want to…                | Run                      |
+| --------------------------- | ------------------------ |
+| Record an architecture call | `/planning:adr`          |
+| Review a branch or PR       | `/review:code-review`    |
+| Debug a failure             | `/review:debug`          |
+| Plan a safe DB migration    | `/planning:db-migration` |
+| Write a conventional commit | `/git:commit`            |
+
+Full intent → command map: [`CLAUDE.md` § Quick Reference](./CLAUDE.md).
+
+> **Note:** you don't invoke `/workflow:explore`, `task-breakdown`, `execute-task`, or `verify-spec` by hand — the Delivery Orchestrator runs those as pipeline stages. Reach for them directly only when debugging the pipeline itself.
+
 ## The memory layer
 
 Orchestration state, plans, patterns, and retrospectives all flow through a single memory provider interface (`scripts/lib/memory.sh`). The shape is intentionally simple: `get`, `put`, `delete`, `list` against a namespace + key.
