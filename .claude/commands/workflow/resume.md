@@ -271,8 +271,9 @@ fi
 
 ## State Initialisation (Fresh Start)
 
-If creating state from a plan:
+If creating state from a plan (illustrative template — `//` comments and `<placeholders>` mean it is not valid JSON as-is; substitute values and drop comments when writing the real file):
 
+<!-- prettier-ignore -->
 ```jsonc
 {
   "version": 1,
@@ -297,18 +298,18 @@ If creating state from a plan:
   "approvals": {
     "design": {
       "approved": true,
-      "approvedAt": "<UTC ISO 8601 — date -u +%Y-%m-%dT%H:%M:%SZ>",
+      "approvedAt": "<UTC ISO 8601 — date -u +%Y-%m-%dT%H:%M:%SZ>"
     },
     "plan": {
       "approved": true,
-      "approvedAt": "<UTC ISO 8601 — date -u +%Y-%m-%dT%H:%M:%SZ>",
+      "approvedAt": "<UTC ISO 8601 — date -u +%Y-%m-%dT%H:%M:%SZ>"
     },
-    "pr": { "approved": false },
+    "pr": { "approved": false }
   },
   "plan": {
     "totalTasks": "<from plan>",
     "waves": "<from plan>",
-    "currentWave": 1,
+    "currentWave": 1
   },
   "tasks": "<copy from plan with status: pending>",
   "review": {
@@ -316,12 +317,12 @@ If creating state from a plan:
     "codeQuality": null,
     "issuesFound": [],
     "fixLoopCount": 0,
-    "prNumber": null,
+    "prNumber": null
   },
   "errors": [],
 
   // Architectural decisions recorded during delivery (v1.1, extended v1.3). Empty is valid.
-  "decisions": [],
+  "decisions": []
 }
 ```
 

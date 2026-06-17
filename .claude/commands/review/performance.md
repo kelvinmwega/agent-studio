@@ -75,7 +75,6 @@ For each finding, provide:
 ```typescript
 // slow code
 ```
-````
 
 **After:**
 
@@ -84,7 +83,6 @@ For each finding, provide:
 ```
 
 **Why:** <explanation of why this is faster>
-
 ````
 
 ### Step 5 — Report
@@ -96,24 +94,29 @@ For each finding, provide:
 **Date:** <today>
 
 ## Baseline Metrics
+
 | Metric | Value |
-|--------|-------|
+| ------ | ----- |
 | ...    | ...   |
 
 ## Findings (Priority Order)
 
 ### Quick Wins (< 1 hour)
+
 1. ...
 
 ### Medium Effort (1-4 hours)
+
 1. ...
 
 ### Significant Refactors (> 4 hours)
+
 1. ...
 
 ## Estimated Impact
+
 <what metrics should improve and by roughly how much>
-````
+```
 
 ### Rules
 

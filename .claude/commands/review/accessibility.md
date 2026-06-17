@@ -110,7 +110,6 @@ If a testing framework is available:
 // After
 <button type="button" onClick={handleClick}>Click me</button>
 ```
-````
 
 ## Warnings
 
@@ -123,7 +122,7 @@ If a testing framework is available:
 ## Passed Checks
 
 <brief list of what was checked and passed>
-```
+````
 
 ### Rules
 
@@ -135,3 +134,7 @@ If a testing framework is available:
 - Radix UI provides built-in a11y — check that it hasn't been overridden
 - Always check `prefers-reduced-motion` handling for animations
 - Test keyboard navigation flow, not just individual elements
+
+```
+
+```

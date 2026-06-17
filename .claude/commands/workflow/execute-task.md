@@ -28,7 +28,7 @@ ls .artery/plans/
 From the plan, extract:
 
 - Your task's `title`, `acceptanceCriteria`, `inputFiles`, `notes`
-- The structured contract fields (plan schema v2): `pillars`, `driftSurfaces`, `adversarialCases`, `gotchas`, `qualityBar` — authoritative inputs, not optional flavour text (see Step 1c)
+- The structured contract fields (plan schema v2): `pillars`, `driftSurfaces`, `adversarialCases`, `gotchas`, `qualityBar` — authoritative inputs, not optional flavour text (see Step 1b)
 - The design document path (read it for architectural context)
 
 Read ALL files listed in `inputFiles`. These are your working context — if a file doesn't exist yet, a predecessor task should have created it. Check git log if needed.
@@ -42,7 +42,7 @@ Do NOT read files outside your context envelope unless you discover a genuine de
 
 **Verify library APIs:** Before implementing, query `context7` for any library API you will call (Next.js, Prisma, shadcn, NestJS, etc.). Do not rely on training data for API signatures — libraries evolve between model training cuts. Each task runs in fresh context, so re-query even if a prior task in the same feature already looked it up.
 
-### Step 1c: Read the Structured Contract Fields (authoritative)
+### Step 1b: Read the Structured Contract Fields (authoritative)
 
 Plan schema v2 promotes the items engineers consistently miss out of `notes` prose and into first-class task fields. Treat each as a hard input, not optional flavour text:
 
@@ -54,7 +54,7 @@ Plan schema v2 promotes the items engineers consistently miss out of `notes` pro
 
 **Fallback (legacy plans):** schema-v1 plans have no structured fields and may carry pattern warnings as `⚠️ Pattern gotcha:` prose inside `notes` — read `notes` for those. New plans (v2) carry the fields above; prefer them.
 
-### Step 1b: Worktree & Environment Setup
+### Step 1c: Worktree & Environment Setup
 
 If you are running inside a **git worktree** (parallel wave execution), set up the environment before coding:
 

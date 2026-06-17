@@ -1,6 +1,6 @@
 ---
 description: Comprehensive code review against stack conventions and best practices
-argument-hint: "<branch or commit range to compare against (default: main)>"
+argument-hint: "<branch or ref to compare against (default: main)>"
 allowed-tools: Bash(git *), Bash(gh *), Read, Write
 ---
 
@@ -12,7 +12,7 @@ Target: $ARGUMENTS
 
 ### If branch or PR:
 
-!`git diff $(git merge-base HEAD ${ARGUMENTS:-main})..HEAD 2>/dev/null || echo "Could not generate diff — provide a branch name or commit range"`
+!`git diff $(git merge-base HEAD ${ARGUMENTS:-main})..HEAD 2>/dev/null || echo "Could not generate diff — provide a branch name or ref"`
 
 ### Changed files:
 

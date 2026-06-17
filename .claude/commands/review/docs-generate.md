@@ -56,18 +56,17 @@ For each endpoint/resolver:
 // Response (envelope)
 { "data": {}, "error": null }
 ```
-````
 
 **Error Codes:**
 | Code | Message | When |
 |------|---------|------|
-
 ````
 
 Discover endpoints by scanning:
+
 ```bash
 ! grep -rn "app\.\(get\|post\|put\|patch\|delete\)\|@Get\|@Post\|@Put\|@Patch\|@Delete\|@Query\|@Mutation\|@Resolver" --include="*.ts" | head -40
-````
+```
 
 ### `module <path>` — Module Documentation
 
