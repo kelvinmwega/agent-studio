@@ -100,12 +100,12 @@ See [`docs/ORCHESTRATION-DESIGN.md`](./docs/ORCHESTRATION-DESIGN.md) for the ful
 
 Orchestration state, plans, patterns, and retrospectives all flow through a single memory provider interface (`scripts/lib/memory.sh`). The shape is intentionally simple: `get`, `put`, `delete`, `list` against a namespace + key.
 
-| Concern                                        | v1 Provider | Future providers                          |
-| ---------------------------------------------- | ----------- | ----------------------------------------- |
-| Runtime state (`.artery/state-*.json`)         | File system | SQLite, Redis, Postgres                   |
-| Plans (`.artery/plans/*.json`)                 | File system | Same as state, or git-only                |
-| Patterns (`.artery/patterns/*.json`)           | File system | Shared remote DB for cross-team libraries |
-| Retrospectives (`.artery/retrospectives/*.md`) | File system | Same as patterns                          |
+| Concern                                                                    | v1 Provider | Future providers                          |
+| -------------------------------------------------------------------------- | ----------- | ----------------------------------------- |
+| Runtime state (`.artery/state.json`, or `state-<slug>.json` multi-feature) | File system | SQLite, Redis, Postgres                   |
+| Plans (`.artery/plans/*.json`)                                             | File system | Same as state, or git-only                |
+| Patterns (`.artery/patterns/*.json`)                                       | File system | Shared remote DB for cross-team libraries |
+| Retrospectives (`.artery/retrospectives/*.md`)                             | File system | Same as patterns                          |
 
 The interface contract is in [`docs/MEMORY-PROVIDERS.md`](./docs/MEMORY-PROVIDERS.md). The dev `docker-compose.dev.yml` brings up a Redis and a Postgres so contributors can develop against a real backend before the v2 providers land.
 

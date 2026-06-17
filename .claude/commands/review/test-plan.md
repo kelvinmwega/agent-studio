@@ -12,15 +12,15 @@ File: $ARGUMENTS
 
 ### Source code
 
-!`cat $ARGUMENTS 2>/dev/null || echo "File not found: $ARGUMENTS"`
+!`cat -- "$ARGUMENTS" 2>/dev/null || echo "File not found: $ARGUMENTS"`
 
 ### Existing tests (if any)
 
-!`find . -path "*/test*" -name "*.test.*" -o -name "*.spec.*" | grep -i "$(basename $ARGUMENTS .ts | sed 's/\.tsx$//')" 2>/dev/null | head -5`
+!`find . -path "*/test*" \( -name "*.test.*" -o -name "*.spec.*" \) 2>/dev/null | grep -i -- "$(basename -- "$ARGUMENTS" .ts | sed 's/\.tsx$//')" | head -5`
 
 ### Imports and dependencies
 
-!`grep -E "^import|^from|require\(" $ARGUMENTS 2>/dev/null | head -20`
+!`grep -E "^import|^from|require\(" -- "$ARGUMENTS" 2>/dev/null | head -20`
 
 ## Instructions
 

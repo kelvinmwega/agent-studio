@@ -97,8 +97,9 @@ _memory_fs_path() {
   case "${ns}" in
     state)
       # Single-feature (legacy) mode lives at .artery/state.json; multi-feature
-      # mode at .artery/state-<slug>.json. The sentinel key 'default' (or empty)
-      # selects the single-feature file; any other key is treated as a feature slug.
+      # mode at .artery/state-<slug>.json. The canonical single-feature key is the
+      # sentinel 'default' (an explicitly-empty key is also accepted); any other
+      # key is treated as a feature slug.
       if [[ -z "${key}" || "${key}" == "default" ]]; then
         echo "${root}/state${ext}"
       else
@@ -177,7 +178,11 @@ _memory_fs_list() {
   fi
   case "${ns}" in
     state)
-      # state files are flat: state-<slug>.json
+      # Multi-feature files are flat: state-<slug>.json. The single-feature file
+      # state.json surfaces under the sentinel key 'default'.
+      if [[ -f "${dir}/state.json" && "default" == "${prefix}"* ]]; then
+        echo "default"
+      fi
       find "${dir}" -maxdepth 1 -type f -name "state-${prefix}*.json" 2>/dev/null \
         | sed -E "s|${dir}/state-(.+)\.json|\1|" \
         | sort

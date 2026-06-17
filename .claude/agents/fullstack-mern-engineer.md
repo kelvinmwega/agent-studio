@@ -159,14 +159,15 @@ export interface CreateProductDto {
   categoryId: string;
 }
 
-// API envelope — always
+// API envelope — always (canonical shape; see CLAUDE.md § API Envelope Pattern)
 export interface ApiResponse<T> {
-  data: T;
-  error?: string;
+  data: T | null;
+  error: { code: string; message: string; details?: unknown } | null;
   meta?: {
-    total?: number;
     page?: number;
     limit?: number;
+    total?: number;
+    cursor?: string;
   };
 }
 ```

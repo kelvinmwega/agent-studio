@@ -12,15 +12,15 @@ File/module: $ARGUMENTS
 
 ### Source code
 
-!`cat $ARGUMENTS 2>/dev/null || echo "File not found: $ARGUMENTS"`
+!`cat -- "$ARGUMENTS" 2>/dev/null || echo "File not found: $ARGUMENTS"`
 
 ### Recent git history for this file
 
-!`git log --oneline -10 -- $ARGUMENTS 2>/dev/null`
+!`git log --oneline -10 -- "$ARGUMENTS" 2>/dev/null`
 
 ### File size
 
-!`wc -l $ARGUMENTS 2>/dev/null`
+!`wc -l -- "$ARGUMENTS" 2>/dev/null`
 
 ## Instructions
 

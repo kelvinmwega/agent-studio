@@ -266,7 +266,6 @@ Example shape:
 
 No breaches; no recurring weak spots detected versus previous retros.
 ```
-````
 
 ## Pattern Analysis
 
@@ -275,7 +274,6 @@ No breaches; no recurring weak spots detected versus previous retros.
 ## Recommendations
 
 <count and summary — full details in recommendations file>
-
 ````
 
 #### Pattern File (if applicable)
@@ -293,14 +291,17 @@ If Step 6 generated recommendations, write to `.artery/recommendations/<slug>.md
 > Review status: ⏳ Pending
 
 ## Skill Changes
+
 <numbered list of specific skill/agent changes>
 
 ## Config Changes
+
 <any config.json adjustments>
 
 ## Convention Changes
+
 <any CLAUDE.md rule additions>
-````
+```
 
 ## Output
 

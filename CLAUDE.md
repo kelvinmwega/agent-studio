@@ -33,10 +33,10 @@ Each agent exists in two forms:
 
 ### Agent Memory Convention
 
-| Memory Type | Agents                                                                                                                               | Rationale                                                                                            |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| `project`   | senior-frontend, senior-backend, senior-devops, fullstack-mern, tech-lead                                                            | Implementation agents track project-specific patterns, file layouts, and technical decisions         |
-| `user`      | studio-director, solutions-architect, delivery-orchestrator, product-manager, head-of-growth, financial-controller, legal-compliance | Advisory and orchestration agents track user preferences, communication style, and strategic context |
+| Memory Type | Agents                                                                                                                                       | Rationale                                                                                            |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `project`   | senior-frontend-engineer, senior-backend-engineer, senior-devops-engineer, fullstack-mern-engineer, tech-lead                                | Implementation agents track project-specific patterns, file layouts, and technical decisions         |
+| `user`      | studio-director, solutions-architect, delivery-orchestrator, product-manager, head-of-growth, financial-controller, legal-compliance-advisor | Advisory and orchestration agents track user preferences, communication style, and strategic context |
 
 When adding a new agent, assign `project` if it writes code or reviews implementations; assign `user` if it advises, scopes, or strategises.
 

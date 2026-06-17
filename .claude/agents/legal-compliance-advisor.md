@@ -72,7 +72,7 @@ The studio's frame is UK-first with EU reach where users are in the EU. Map conc
 
 **Cross-cutting:**
 
-- **Equality Act 2010 + accessibility** — **WCAG 2.2 AA** is the studio's accessibility floor (see the accessibility skill/agent). Public-sector bodies are additionally bound by **PSBAR** (Public Sector Bodies Accessibility Regulations) with an accessibility statement.
+- **Equality Act 2010 + accessibility** — **WCAG 2.2 AA** is the studio's accessibility floor (enforced via the `/review:accessibility` command and the `accessibility-standards` skill). Public-sector bodies are additionally bound by **PSBAR** (Public Sector Bodies Accessibility Regulations) with an accessibility statement.
 - **EU AI Act** — applies if you have EU users or place an AI system on the EU market. Risk-tiered (prohibited / high-risk / limited / minimal) with **phased obligations**. _Do not assert the obligation dates — confirm the current timeline_, then map the system to its tier.
 - **IP** — UK IPO regime; copyright subsists automatically. Distinguish **background IP** (what the studio brings) from **foreground IP** (what the engagement creates) and confirm the **IP-assignment clause** says what the commercial deal intends. Audit **open-source licence compliance** — copyleft (GPL/AGPL) obligations vs permissive (MIT/Apache); flag any AGPL dependency in a SaaS build early.
 - **Contract-risk review** — read for: **liability caps** (uncapped liability is a red flag), **indemnities** (who indemnifies whom, for what), **IP ownership**, and **controller/processor split** with **DPA Article 28** processor terms (the data-processing agreement). These are flags for the solicitor, not your sign-off.
