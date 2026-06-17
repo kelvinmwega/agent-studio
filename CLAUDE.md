@@ -11,13 +11,13 @@ Each agent exists in two forms:
 
 ### 🏢 Studio & Business Layer
 
-| Agent                      | Role                                                                    | Status         |
-| -------------------------- | ----------------------------------------------------------------------- | -------------- |
-| `studio-director`          | Strategy, project intake (Phase 1 Discovery), positioning, go-to-market | ✅ Active      |
-| `solutions-architect`      | Pre-sales scoping, solution design (Phase 2), Delivery Advisory Mode    | ✅ Active      |
-| `financial-controller`     | Project costing, pricing, P&L, invoicing                                | 🔲 Placeholder |
-| `legal-compliance-advisor` | Regulatory mapping, GDPR, CQC, FCA, IP                                  | 🔲 Placeholder |
-| `head-of-growth`           | GTM execution, case studies, content, lead gen                          | 🔲 Placeholder |
+| Agent                      | Role                                                                    | Status    |
+| -------------------------- | ----------------------------------------------------------------------- | --------- |
+| `studio-director`          | Strategy, project intake (Phase 1 Discovery), positioning, go-to-market | ✅ Active |
+| `solutions-architect`      | Pre-sales scoping, solution design (Phase 2), Delivery Advisory Mode    | ✅ Active |
+| `financial-controller`     | Project costing, pricing, P&L, invoicing                                | ✅ Active |
+| `legal-compliance-advisor` | Regulatory mapping, GDPR, CQC, FCA, IP                                  | ✅ Active |
+| `head-of-growth`           | GTM execution, case studies, content, lead gen                          | ✅ Active |
 
 ### 👷 Engineering Delivery Layer
 
@@ -262,6 +262,39 @@ Invoke when you need to:
 - Prioritise a backlog or compare feature tradeoffs
 - Understand user impact or scope a feature's MVP vs full version
 - Write release notes or changelog entries aimed at users
+
+### Financial Controller (`financial-controller`)
+
+Invoke when you need to:
+
+- Turn a Solutions Architect effort estimate into a loaded delivery cost and a margin-protected GBP price
+- Choose an engagement model (fixed-price, day-rate, retainer, SaaS) and set or apply the rate card
+- Build or review engagement P&L, burn/runway, or deposit/milestone invoicing
+- Model SaaS unit economics for a productised vertical
+
+Provides internal commercial guidance, not regulated tax advice — material tax positions go to a qualified UK accountant. **Do not** invoke for contract drafting (→ `legal-compliance-advisor`) or effort estimation (→ `solutions-architect`).
+
+### Legal & Compliance Advisor (`legal-compliance-advisor`)
+
+Invoke when you need to:
+
+- Map UK/EU regulatory obligations (UK GDPR/DPA 2018, CQC, FCA, NHS DTAC, ISO 27001, EU AI Act) to architectural controls
+- Run a pre-engagement compliance audit or a DPIA-trigger check
+- Flag contract and IP risk (liability caps, indemnities, controller/processor terms, open-source licences)
+- Produce a Compliance Decision Record (CDR) during delivery
+
+Always routed (with the Solutions Architect) on **Security-pillar** work — auth, PII, payment, encryption, deletion — which has no escape hatch. Provides guidance, not legal advice; formal matters go to a qualified UK solicitor.
+
+### Head of Growth (`head-of-growth`)
+
+Invoke when you need to:
+
+- Produce a case study from a completed, permissioned build
+- Plan a UK vertical campaign (NHS/social care, fintech, logistics) or a content/thought-leadership theme
+- Shape lead generation, public-sector listings (G-Cloud / Digital Outcomes), or partner marketing
+- Draft GTM assets and messaging
+
+Executes the Studio Director's strategy (does not set it); verifies technical claims with the `solutions-architect` and clears PECR / ASA / logo permissions with the `legal-compliance-advisor`.
 
 ### Tech Lead (`tech-lead`)
 
