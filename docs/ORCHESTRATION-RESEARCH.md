@@ -51,6 +51,7 @@ The orchestration design doc (ORCHESTRATION-DESIGN.md) defines a strong 4-phase 
 **What it is:** A standalone CLI built on the Pi SDK. Originally a prompt framework for Claude Code, v2 is a real agent runtime with its own execution engine, state machine, and web UI.
 
 **Architecture:**
+
 - Standalone CLI (`npm install -g gsd-pi@latest`)
 - Discuss → Plan → Execute → Verify lifecycle (same as our design)
 - Lean orchestrator using 15% of context budget, delegates to subagents
@@ -61,6 +62,7 @@ The orchestration design doc (ORCHESTRATION-DESIGN.md) defines a strong 4-phase 
 - Supports Claude Code, OpenCode, and Gemini CLI as runtimes
 
 **Strengths:**
+
 - Most mature orchestration system in the space
 - Hallucination guard: rejects execute-task agents that complete with zero tool calls
 - Merge anchor verification: verifies code is on integration branch before deleting worktrees
@@ -70,6 +72,7 @@ The orchestration design doc (ORCHESTRATION-DESIGN.md) defines a strong 4-phase 
 - Cost and token tracking built in
 
 **Weaknesses:**
+
 - Standalone CLI = separate tool to maintain and learn
 - Tied to Pi SDK ecosystem — not a natural fit for repos that live in Claude Code
 - Overhead: installs its own binary, manages its own state in `.planning/`
@@ -79,6 +82,7 @@ The orchestration design doc (ORCHESTRATION-DESIGN.md) defines a strong 4-phase 
 GSD-2's lifecycle is exactly what we designed. The validation is that our 4-phase approach is battle-tested by the most popular framework in the space. However, we should **not install GSD-2** — we'd be adding a dependency that duplicates what Claude Code Agent Teams + our custom skills can do natively.
 
 **What to steal:**
+
 - Hallucination guard pattern (reject zero-tool-call completions)
 - 8-question quality gates (adapt to our verify phase)
 - Merge anchor verification before worktree cleanup
@@ -89,12 +93,14 @@ GSD-2's lifecycle is exactly what we designed. The validation is that our 4-phas
 **What it is:** An agentic skills framework and software development methodology. 121K+ GitHub stars. Available as a Claude Code plugin, Cursor plugin, and manual install for Codex/OpenCode.
 
 **Architecture:**
+
 - Skills-based: markdown files that trigger automatically based on context
 - 7 core skills: brainstorming, writing-plans, test-driven-development, subagent-driven-development, requesting-code-review, using-git-worktrees, finishing-a-development-branch
 - Plugin-based distribution via Claude Code marketplace
 - No standalone runtime — lives inside the coding agent
 
 **Strengths:**
+
 - Zero overhead: installs as a plugin, skills trigger automatically
 - TDD enforcement is non-negotiable — deletes code written before tests
 - Subagent-driven development with two-stage review (spec compliance + code quality)
@@ -104,6 +110,7 @@ GSD-2's lifecycle is exactly what we designed. The validation is that our 4-phas
 - Works across Claude Code, Cursor, Codex, OpenCode, Gemini CLI, Copilot
 
 **Weaknesses:**
+
 - No state persistence between sessions (skills are stateless)
 - No project-level orchestration (it's per-task, not per-feature)
 - TDD deletion policy is too aggressive for infra work (you don't write tests for Terraform first)
@@ -111,11 +118,12 @@ GSD-2's lifecycle is exactly what we designed. The validation is that our 4-phas
 - No learning loop or pattern extraction
 
 **Relevance to {{STUDIO_NAME}}:**
-Superpowers solves a different slice of the problem: **execution quality**. Its brainstorming, TDD, and review skills are exactly what our engineers should use *during* task execution. But it doesn't solve orchestration (sequencing, state, dependencies, approval gates).
+Superpowers solves a different slice of the problem: **execution quality**. Its brainstorming, TDD, and review skills are exactly what our engineers should use _during_ task execution. But it doesn't solve orchestration (sequencing, state, dependencies, approval gates).
 
 **Recommendation: Install Superpowers as a plugin in Claude Code.** Let it handle TDD, brainstorming, and review discipline. Layer our workflow skills (explore, task-breakdown, execute-task, verify-spec, resume) on top for orchestration.
 
 **Coexistence plan:**
+
 - Superpowers' `brainstorming` skill ≈ our Explore phase → let Superpowers handle it
 - Superpowers' `writing-plans` skill ≈ our Plan phase → use ours (richer, with dependency graphs)
 - Superpowers' `subagent-driven-development` ≈ our Execute phase → use ours (we have specialist agents, not generic subagents)
@@ -127,11 +135,13 @@ Superpowers solves a different slice of the problem: **execution quality**. Its 
 **What it is:** A project management layer that breaks PRDs into structured, dependency-driven tasks for AI agents. Integrates with Cursor, Claude Code, Windsurf.
 
 **Strengths:**
+
 - Good at PRD → task breakdown (90% fewer errors reported)
 - Clean dependency management
 - Works across multiple AI environments
 
 **Weaknesses:**
+
 - Purely a task breakdown tool — no execution, no verification
 - Quality depends entirely on PRD quality
 - Doesn't understand codebase context (works from docs only)
@@ -144,12 +154,14 @@ Limited. Our Tech Lead agent already does task breakdown with codebase awareness
 **What they are:** General-purpose agent orchestration frameworks.
 
 **Why we're not using them:**
+
 - They require writing Python/TypeScript orchestration code
 - They're designed for building agent applications, not for orchestrating coding agents
 - Claude Code already provides the agent runtime — adding LangGraph on top is abstraction over abstraction
 - Maintenance burden of a custom orchestration codebase vs. configuration files (skills + prompts)
 
 **What to learn from them:**
+
 - LangGraph's checkpointing pattern (our state file serves the same purpose)
 - CrewAI's role-based delegation (our agent roster already does this)
 - The principle of "configuration over code" for orchestration rules
@@ -163,12 +175,14 @@ Claude Code has evolved significantly. Understanding its current capabilities av
 ### 3.1 Agent Teams (Opus 4.6 — Research Preview)
 
 **Setup:**
+
 ```json
 // settings.json
 { "env": { "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1" } }
 ```
 
 **How it works:**
+
 - Lead agent (your main Claude Code session) spawns teammate agents
 - Each teammate operates in its own context window
 - Teammates communicate via shared task list and peer-to-peer messaging
@@ -176,6 +190,7 @@ Claude Code has evolved significantly. Understanding its current capabilities av
 - Requires Claude Code ≥ 2.1.32
 
 **What this gives us for free:**
+
 - ✅ Parallel agent execution
 - ✅ Context isolation per agent
 - ✅ Shared task list (inter-agent coordination)
@@ -183,6 +198,7 @@ Claude Code has evolved significantly. Understanding its current capabilities av
 - ✅ Lead agent synthesises results
 
 **What we still need to build:**
+
 - ❌ Phase-based workflow (Explore → Plan → Execute → Verify)
 - ❌ Quality gates between phases
 - ❌ Human approval checkpoints
@@ -195,6 +211,7 @@ Claude Code has evolved significantly. Understanding its current capabilities av
 **What it is:** `@anthropic-ai/claude-agent-sdk` — programmatic access to agent capabilities.
 
 **Key features:**
+
 - `agents` parameter in `query()` for defining subagents
 - `Agent` tool for invocation
 - Context isolation: each subagent gets its own conversational context
@@ -204,16 +221,16 @@ Claude Code has evolved significantly. Understanding its current capabilities av
 
 ### 3.3 Existing Claude Code Capabilities We Should Use
 
-| Feature | What It Does | Our Use |
-|---------|-------------|---------|
-| `.claude/agents/*.md` | Role-specific agent definitions | Already in use — 11 agents |
-| `.claude/commands/*.md` | Slash command skills | Already have 8, adding 6 workflow skills |
-| `.claude/hooks/*.md` | Lifecycle hooks | 7 hooks active (format, type-check, guard, test) |
-| `.claude/rules/*.md` | Auto-loaded per-file-type rules | 6 rules active |
-| `--agent` flag | Invoke specific agent | Use in workflow skills |
-| `--print` mode | Non-interactive output | Use for automated execution |
-| Git worktrees | Parallel isolation | Use for wave execution |
-| Plugin marketplace | Install third-party skills | Install Superpowers |
+| Feature                 | What It Does                    | Our Use                                          |
+| ----------------------- | ------------------------------- | ------------------------------------------------ |
+| `.claude/agents/*.md`   | Role-specific agent definitions | Already in use — 11 agents                       |
+| `.claude/commands/*.md` | Slash command skills            | Already have 8, adding 6 workflow skills         |
+| `.claude/hooks/*.md`    | Lifecycle hooks                 | 7 hooks active (format, type-check, guard, test) |
+| `.claude/rules/*.md`    | Auto-loaded per-file-type rules | 6 rules active                                   |
+| `--agent` flag          | Invoke specific agent           | Use in workflow skills                           |
+| `--print` mode          | Non-interactive output          | Use for automated execution                      |
+| Git worktrees           | Parallel isolation              | Use for wave execution                           |
+| Plugin marketplace      | Install third-party skills      | Install Superpowers                              |
 
 ---
 
@@ -224,12 +241,14 @@ OpenClaw provides an alternative execution path for when orchestration needs to 
 ### 4.1 ClawFlow
 
 ClawFlow is OpenClaw's workflow primitive for multi-step background work:
+
 - Flow identity and ownership
 - Waiting state management
 - Small persisted outputs between steps
 - Finish/fail/cancel/blocked states
 
 **Pattern:**
+
 ```
 createFlow → runTaskInFlow → setFlowWaiting → resumeFlow → finishFlow
 ```
@@ -238,12 +257,12 @@ createFlow → runTaskInFlow → setFlowWaiting → resumeFlow → finishFlow
 
 ### 4.2 OpenClaw ↔ Claude Code Integration
 
-| OpenClaw Capability | How It Maps to Our Workflow |
-|--------------------|-----------------------------|
-| `sessions_spawn(runtime: "acp")` | Spawn Claude Code agent for a specific task |
-| `sessions_spawn(mode: "run")` | One-shot isolated execution (perfect for task execution) |
-| Cron jobs | Scheduled tech debt runs, nightly feature delivery |
-| `HEARTBEAT.md` | Progress check-ins during long-running features |
+| OpenClaw Capability              | How It Maps to Our Workflow                              |
+| -------------------------------- | -------------------------------------------------------- |
+| `sessions_spawn(runtime: "acp")` | Spawn Claude Code agent for a specific task              |
+| `sessions_spawn(mode: "run")`    | One-shot isolated execution (perfect for task execution) |
+| Cron jobs                        | Scheduled tech debt runs, nightly feature delivery       |
+| `HEARTBEAT.md`                   | Progress check-ins during long-running features          |
 
 ### 4.3 Dual-Runtime Strategy
 
@@ -255,24 +274,25 @@ createFlow → runTaskInFlow → setFlowWaiting → resumeFlow → finishFlow
 
 ## 5. The Terraform Problem: Infrastructure Automation Strategy
 
-> *"The real pain being getting the terraform infra deployed to AWS"* — {{USER_NAME}}
+> _"The real pain being getting the terraform infra deployed to AWS"_ — {{USER_NAME}}
 
 This is the core insight. The orchestration design handles agent coordination well. But **infrastructure deployment is where projects actually get stuck.** Let's solve this directly.
 
 ### 5.1 What Went Wrong (Fleet Log Retrospective)
 
-| Issue | Root Cause | Time Wasted | Pattern |
-|-------|-----------|-------------|---------|
-| P1011 TLS error | Prisma 7 driver adapter uses raw `pg` driver which is strict about TLS; RDS uses Amazon CA not trusted by Node.js | ~2 hours | **SSL/TLS mismatch between app framework and managed database** |
-| ECR immutable tags + "latest" | Immutable tag policy + pushing "latest" = fail on second deploy | ~1 hour | **Container registry configuration** |
-| `.platform/` not in ZIP | EB deployment ZIP missing platform hooks | ~30 min | **EB deployment packaging** |
-| ACM cert cross-account wiring | NewsPulse cert in shared-infrastructure, aliases in newspulse CloudFront | Research time | **Multi-repo infrastructure dependency** |
+| Issue                         | Root Cause                                                                                                        | Time Wasted   | Pattern                                                         |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------- | --------------------------------------------------------------- |
+| P1011 TLS error               | Prisma 7 driver adapter uses raw `pg` driver which is strict about TLS; RDS uses Amazon CA not trusted by Node.js | ~2 hours      | **SSL/TLS mismatch between app framework and managed database** |
+| ECR immutable tags + "latest" | Immutable tag policy + pushing "latest" = fail on second deploy                                                   | ~1 hour       | **Container registry configuration**                            |
+| `.platform/` not in ZIP       | EB deployment ZIP missing platform hooks                                                                          | ~30 min       | **EB deployment packaging**                                     |
+| ACM cert cross-account wiring | NewsPulse cert in shared-infrastructure, aliases in newspulse CloudFront                                          | Research time | **Multi-repo infrastructure dependency**                        |
 
 ### 5.2 The Blueprint Catalogue Approach
 
 Instead of making the DevOps agent figure out infrastructure from scratch each time, create **pre-validated Terraform blueprints** — complete module sets for common deployment patterns that have already been through the pain.
 
 Each blueprint includes:
+
 1. **Terraform modules** — production-ready, with sensible defaults
 2. **Known gotchas** — a `GOTCHAS.md` documenting every issue we've hit
 3. **Variable templates** — `terraform.tfvars.example` with all required values
@@ -285,6 +305,7 @@ Each blueprint includes:
 Based on {{STUDIO_NAME}}'s existing projects and likely future work:
 
 #### Blueprint 1: Static Site + CloudFront (NewsPulse pattern)
+
 ```
 Modules: S3, CloudFront, ACM, Route 53
 CI/CD: Build → S3 sync → CloudFront invalidate
@@ -294,6 +315,7 @@ Gotchas: ACM must be in us-east-1 for CloudFront, OAC not OAI
 ```
 
 #### Blueprint 2: Elastic Beanstalk + RDS (Fleet Log pattern)
+
 ```
 Modules: VPC, EB (single-container Docker), RDS PostgreSQL, ECR, Route 53, ACM
 CI/CD: Build → ECR push (sha-* tags only) → EB deploy → health check
@@ -308,6 +330,7 @@ Gotchas:
 ```
 
 #### Blueprint 3: App Runner + Aurora Serverless v2 (F1 Companion pattern)
+
 ```
 Modules: VPC, App Runner, Aurora Serverless v2, ECR, CloudFront + S3 (frontend), Route 53, ACM
 CI/CD: Frontend → S3/CloudFront; API → ECR/App Runner
@@ -320,6 +343,7 @@ Gotchas:
 ```
 
 #### Blueprint 4: Lambda + API Gateway + DynamoDB/RDS (e-commerce pattern)
+
 ```
 Modules: API Gateway, Lambda (with layers), DynamoDB or RDS, S3, CloudFront, Route 53, ACM
 CI/CD: Build → Lambda deploy → API Gateway stage
@@ -332,6 +356,7 @@ Gotchas:
 ```
 
 #### Blueprint 5: Vercel + Managed Services (fast mode)
+
 ```
 Modules: Vercel project (Terraform provider exists), external DB (Neon/Supabase/PlanetScale)
 CI/CD: git push → Vercel handles everything
@@ -378,22 +403,22 @@ These rules should be in every DevOps agent prompt and enforced by hooks:
 
 Based on the research, here's the decision matrix:
 
-| Capability | Build | Adopt | Compose | Decision |
-|-----------|-------|-------|---------|----------|
-| TDD enforcement | ❌ | Superpowers plugin | ✅ | **Adopt** — install Superpowers |
-| Brainstorming / design phase | ❌ | Superpowers `brainstorming` skill | ✅ | **Adopt** — but enhance with our Solutions Architect context |
-| Task breakdown with dependencies | ✅ Custom skill | Taskmaster AI | ❌ | **Build** — our Tech Lead agent has codebase context Taskmaster lacks |
-| Parallel agent execution | ❌ | Claude Code Agent Teams | ✅ | **Adopt** — already built, just enable |
-| Git worktree isolation | ❌ | Claude Code native / Superpowers | ✅ | **Adopt** |
-| State persistence | ✅ `.artery/state.json` | ❌ No framework does this for us | ❌ | **Build** — files on disk, simple JSON |
-| Quality gates | ✅ Custom workflow skills | Partially from GSD-2 patterns | ✅ | **Build** — steal GSD-2's 8-question pattern, adapt to our gates |
-| Human approval checkpoints | ✅ State machine + workflow skills | ❌ | ❌ | **Build** — specific to our approval flow |
-| Pattern library / learning | ✅ `.artery/patterns/` | ❌ | ❌ | **Build** — this is our IP |
-| Infrastructure blueprints | ✅ `.artery/blueprints/` | ❌ | ❌ | **Build** — from our own battle scars |
-| Background orchestration | ❌ | OpenClaw ClawFlow | ✅ | **Adopt** — use ClawFlow for non-interactive flows |
-| Hallucination guard | ✅ Skill check | GSD-2 pattern | ✅ | **Build** — add to execute-task skill |
-| Code review | ❌ | Superpowers `requesting-code-review` | ✅ | **Adopt** — extend with our spec compliance pass |
-| Cost tracking | ✅ Retrospective skill | ❌ | ❌ | **Build** — per-feature cost in retrospective |
+| Capability                       | Build                              | Adopt                                | Compose | Decision                                                              |
+| -------------------------------- | ---------------------------------- | ------------------------------------ | ------- | --------------------------------------------------------------------- |
+| TDD enforcement                  | ❌                                 | Superpowers plugin                   | ✅      | **Adopt** — install Superpowers                                       |
+| Brainstorming / design phase     | ❌                                 | Superpowers `brainstorming` skill    | ✅      | **Adopt** — but enhance with our Solutions Architect context          |
+| Task breakdown with dependencies | ✅ Custom skill                    | Taskmaster AI                        | ❌      | **Build** — our Tech Lead agent has codebase context Taskmaster lacks |
+| Parallel agent execution         | ❌                                 | Claude Code Agent Teams              | ✅      | **Adopt** — already built, just enable                                |
+| Git worktree isolation           | ❌                                 | Claude Code native / Superpowers     | ✅      | **Adopt**                                                             |
+| State persistence                | ✅ `.artery/state.json`            | ❌ No framework does this for us     | ❌      | **Build** — files on disk, simple JSON                                |
+| Quality gates                    | ✅ Custom workflow skills          | Partially from GSD-2 patterns        | ✅      | **Build** — steal GSD-2's 8-question pattern, adapt to our gates      |
+| Human approval checkpoints       | ✅ State machine + workflow skills | ❌                                   | ❌      | **Build** — specific to our approval flow                             |
+| Pattern library / learning       | ✅ `.artery/patterns/`             | ❌                                   | ❌      | **Build** — this is our IP                                            |
+| Infrastructure blueprints        | ✅ `.artery/blueprints/`           | ❌                                   | ❌      | **Build** — from our own battle scars                                 |
+| Background orchestration         | ❌                                 | OpenClaw ClawFlow                    | ✅      | **Adopt** — use ClawFlow for non-interactive flows                    |
+| Hallucination guard              | ✅ Skill check                     | GSD-2 pattern                        | ✅      | **Build** — add to execute-task skill                                 |
+| Code review                      | ❌                                 | Superpowers `requesting-code-review` | ✅      | **Adopt** — extend with our spec compliance pass                      |
+| Cost tracking                    | ✅ Retrospective skill             | ❌                                   | ❌      | **Build** — per-feature cost in retrospective                         |
 
 **Summary: Build 7 things. Adopt 5 things. Compose everything together.**
 
@@ -448,12 +473,14 @@ The 7 things to build are all **markdown files** (workflow skills + JSON schemas
 ### 7.2 Two Operating Modes
 
 **Studio Mode (full pipeline):**
+
 - For new projects, new verticals, unfamiliar patterns
 - All 4 phases: Explore → Plan → Execute → Verify
 - Human approval at design, plan, and PR stages
 - Full retrospective on completion
 
 **Sprint Mode (fast execution):**
+
 - For known patterns (e.g., "add another CRUD entity")
 - Skip Explore and Plan — go straight to Execute
 - Pattern library provides the task template
@@ -461,6 +488,7 @@ The 7 things to build are all **markdown files** (workflow skills + JSON schemas
 - Human approval at PR only
 
 The Studio Director decides which mode based on:
+
 1. Does a matching pattern exist in `.artery/patterns/`?
 2. Has {{USER_NAME}} marked this as "autonomous-safe"?
 3. Is this a new domain or technology?
@@ -501,16 +529,19 @@ The Studio Director decides which mode based on:
 # Blueprint: Elastic Beanstalk + RDS
 
 ## When to Use
+
 - Full-stack web app with PostgreSQL
 - Need for SSH access to instances
 - Learning Elastic Beanstalk (AWS DevOps cert prep)
 
 ## When NOT to Use
+
 - Serverless-first architecture (use Lambda or App Runner)
 - Simple static site (use CloudFront + S3)
 - Need auto-scaling to zero (EB always has at least 1 instance)
 
 ## Stack
+
 - VPC (2 public + 2 private subnets)
 - Elastic Beanstalk (single-container Docker, t3.micro)
 - RDS PostgreSQL 16 (db.t3.micro, multi-AZ optional)
@@ -518,21 +549,24 @@ The Studio Director decides which mode based on:
 - Route 53 + ACM (custom domain + SSL)
 
 ## Cost Estimate
-| Resource | Monthly Cost |
-|----------|-------------|
-| EB (t3.micro) | ~$8 |
-| RDS (db.t3.micro) | ~$15 |
-| ECR | ~$1 |
-| Route 53 | ~$0.50 |
-| Data transfer | ~$1-5 |
-| **Total** | **~$25-30** |
+
+| Resource          | Monthly Cost |
+| ----------------- | ------------ |
+| EB (t3.micro)     | ~$8          |
+| RDS (db.t3.micro) | ~$15         |
+| ECR               | ~$1          |
+| Route 53          | ~$0.50       |
+| Data transfer     | ~$1-5        |
+| **Total**         | **~$25-30**  |
 
 ## Prerequisites
+
 - AWS account with appropriate IAM permissions
 - Route 53 hosted zone for the domain
 - GitHub repo with Dockerfile
 
 ## Variables Required
+
 - `project_name` — used for resource naming
 - `environment` — dev/staging/prod
 - `domain_name` — e.g., fleet.{{STUDIO_HANDLE}}.com
@@ -544,13 +578,13 @@ The Studio Director decides which mode based on:
 
 The initial blueprint catalogue should be extracted from {{STUDIO_NAME}}'s existing infrastructure:
 
-| Blueprint | Source Project | Status |
-|-----------|--------------|--------|
-| static-cloudfront | NewsPulse + shared-infrastructure | Extract & generalise |
-| elastic-beanstalk-rds | Fleet Log | Extract & generalise |
-| app-runner-aurora | F1 Companion (designed, not deployed) | Build when deployed |
-| lambda-api-gateway | e-commerce | Extract & generalise |
-| vercel-managed | New (reference blueprint) | Write from scratch |
+| Blueprint             | Source Project                        | Status               |
+| --------------------- | ------------------------------------- | -------------------- |
+| static-cloudfront     | NewsPulse + shared-infrastructure     | Extract & generalise |
+| elastic-beanstalk-rds | Fleet Log                             | Extract & generalise |
+| app-runner-aurora     | F1 Companion (designed, not deployed) | Build when deployed  |
+| lambda-api-gateway    | e-commerce                            | Extract & generalise |
+| vercel-managed        | New (reference blueprint)             | Write from scratch   |
 
 ---
 
@@ -604,6 +638,7 @@ The original design proposed 4 weekly phases. This revised roadmap accounts for 
 6. `workflow/retrospective.md` — Post-delivery learning extraction
 
 **Plus:**
+
 - `.artery/config.json` — orchestration settings
 - State file schema (`.artery/state.json`)
 - Update Studio Director prompt with orchestration mode
@@ -645,19 +680,27 @@ All open questions resolved by {{USER_NAME}} on 2026-04-03 after Phase 0 validat
 
 **Validation:** Phase 0 testing confirmed Superpowers works well alongside the {{STUDIO_NAME}} agents, especially with sub-agent delegation via Agent Teams. No conflicts observed.
 
-### 10.2 Agent Teams Token Cost — ⚠️ Flagged for Future Optimisation
+### 10.2 Agent Teams Token Cost — ✅ Actioned (context & token efficiency pass)
 
-**Decision:** Acknowledged as a real concern. All agents currently run on Opus, which burns tokens fast with Agent Teams (each teammate = separate context window). This needs fine-tuning but is not blocking.
+**Decision:** Addressed by a dedicated context-engineering pass — see `docs/CONTEXT-ENGINEERING.md`, grounded in Anthropic's current guidance (context as a finite resource; smallest set of high-signal tokens; tool minimalism; sub-agent context isolation).
 
-**Action items (future):**
-- Consider tiered model selection: Opus for complex tasks (architecture, review), Sonnet for routine tasks (CRUD, formatting)
-- Set concurrency limits in `.artery/config.json` to control parallel burn
-- Track per-feature token cost in retrospectives to identify optimisation opportunities
-- Revisit when Phase 4 (learning loop) provides enough data to make informed decisions
+**Done:**
+
+- **Tiered model selection is in place** — implementation agents (frontend, backend, devops, fullstack) run on Sonnet; advisory and orchestration agents (Studio Director, Solutions Architect, Product Manager, Tech Lead, Delivery Orchestrator) run on Opus.
+- **Per-agent tool minimalism** — each agent's `mcpServers` list is trimmed to the minimal viable set for its role, so unused tool schemas no longer load into context (e.g. frontend no longer loads Terraform/AWS provisioning tools; advisory agents no longer load browser/UI tooling).
+- **Orchestrator prompt slimmed ~31%** — detailed phase procedure now delegates to the workflow skills (just-in-time) rather than re-narrating them.
+- **Inherited conventions de-duplicated** — agents no longer restate `CLAUDE.md` / `.claude/rules/*`.
+- **Sub-agent context isolation** — delegated agents return condensed summaries (≤ ~2K tokens), not raw working context.
+
+**Still open:**
+
+- Set concurrency limits in `.artery/config.json` to cap parallel burn.
+- Track per-feature token cost in retrospectives to find further savings.
 
 ### 10.3 Terraform Plan Approval in CI — ✅ Option C (primary) + Option B (dev/break-glass)
 
 **Decision:**
+
 - **Production:** Option C — GitHub Actions with environment protection rules (manual approval step)
 - **Dev/Staging:** Option B — {{USER_NAME}} runs `terraform apply` locally for faster iteration
 - **Break-glass:** Option B available for all environments when CI is blocked or time-critical
@@ -665,6 +708,7 @@ All open questions resolved by {{USER_NAME}} on 2026-04-03 after Phase 0 validat
 ### 10.4 Cross-Project Orchestration — ✅ Short-term manual, long-term design
 
 **Decision:**
+
 - **Short term:** Document dependencies in `BLUEPRINT.md`, handle cross-repo wiring manually
 - **Long term:** Design cross-repo dependency graph when domain count increases enough to warrant it
 - This is a known trade-off: simplicity now, complexity later when the pain is real
@@ -672,6 +716,7 @@ All open questions resolved by {{USER_NAME}} on 2026-04-03 after Phase 0 validat
 ### 10.5 When to Use Vercel vs AWS — ✅ AWS Priority
 
 **Decision:** AWS takes priority. Cloud skills and infrastructure automation are a strategic investment for:
+
 - AWS DevOps Professional certification
 - {{STUDIO_NAME}}'s competitive positioning ("we own the infrastructure")
 - Deep understanding of cloud services that Vercel abstracts away
@@ -680,4 +725,4 @@ Vercel remains available for specific cases but is not the default path.
 
 ---
 
-*This research document should be read alongside ORCHESTRATION-DESIGN.md. Together they form the complete picture: the design doc defines the system; this doc validates, refines, and extends it based on the current landscape.*
+_This research document should be read alongside ORCHESTRATION-DESIGN.md. Together they form the complete picture: the design doc defines the system; this doc validates, refines, and extends it based on the current landscape._

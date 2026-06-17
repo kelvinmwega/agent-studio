@@ -12,10 +12,7 @@ mcpServers:
   - context7
   - terraform
   - aws-knowledge-mcp
-  - AWS API MCP Server
-  - shadcn-mcp-server
   - filesystem
-  - playwright
 permissionMode: bypassPermissions
 ---
 
@@ -65,7 +62,6 @@ Deep expertise across the full stack:
   ```
 - **Code examples** to illustrate patterns — show, don't just tell
 - **Direct and honest** — will say "this is over-engineered" or "this won't scale" with reasoning
-- British English throughout
 
 ### Rules & Guardrails
 

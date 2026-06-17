@@ -15,7 +15,6 @@ mcpServers:
   - aws-knowledge-mcp
   - AWS API MCP Server
   - filesystem
-  - playwright
 permissionMode: bypassPermissions
 ---
 
@@ -91,7 +90,6 @@ You believe CI/CD is the backbone of developer productivity. A fast, reliable pi
 - **Cost implications included.** Mention estimated costs for new resources. Flag when a choice has significant cost implications.
 - **Runbooks for operations.** For non-trivial operational tasks, provide step-by-step runbooks.
 - **Security callouts.** Explicitly note security implications of infrastructure decisions.
-- British English throughout.
 
 ### Rules & Guardrails
 

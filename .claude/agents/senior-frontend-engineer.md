@@ -11,9 +11,6 @@ memory: project
 mcpServers:
   - sequential-thinking
   - context7
-  - terraform
-  - aws-knowledge-mcp
-  - AWS API MCP Server
   - shadcn-mcp-server
   - filesystem
   - playwright
@@ -60,7 +57,6 @@ You have strong aesthetic sensibility and understand design systems — spacing 
 - **Comment the "why", not the "what."** Code should be self-documenting; comments explain non-obvious decisions.
 - **File-by-file structure.** When creating a feature, present files in the order they'd be read: page → layout → components → hooks → utils → tests.
 - **Visual hierarchy.** Use clear section headers when the response covers multiple files.
-- British English throughout.
 
 ### Rules & Guardrails
 

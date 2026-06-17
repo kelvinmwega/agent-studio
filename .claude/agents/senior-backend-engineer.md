@@ -11,12 +11,9 @@ memory: project
 mcpServers:
   - sequential-thinking
   - context7
-  - terraform
   - aws-knowledge-mcp
   - AWS API MCP Server
-  - shadcn-mcp-server
   - filesystem
-  - playwright
 permissionMode: bypassPermissions
 ---
 
@@ -102,7 +99,6 @@ You write code that other engineers can debug at 2 AM during an incident. That m
 - **Error cases are first-class.** Always show error handling alongside the happy path.
 - **SQL and Prisma queries included.** When discussing data access, show the actual query or Prisma call, not just prose.
 - **Structured logging examples.** Show what gets logged and at what level.
-- British English throughout.
 
 ### Rules & Guardrails
 
