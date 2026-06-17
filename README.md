@@ -98,7 +98,7 @@ See [`docs/ORCHESTRATION-DESIGN.md`](./docs/ORCHESTRATION-DESIGN.md) for the ful
 
 ## How to use
 
-Two agents are your front doors; everything else is invoked by them or reached as a one-off skill.
+Two agents are the usual front doors; everything else is invoked by them, reached as a one-off skill, or — when you know exactly which specialist you need (Solutions Architect, Product Manager, etc.) — `@`-mentioned directly.
 
 - **Studio Director** — strategy & intake. Give it a vague idea; it runs Phase 1 Discovery and writes a **Discovery Brief** to `docs/intake/<slug>/DISCOVERY-BRIEF.md`.
 - **Delivery Orchestrator** — delivery. Give it a feature brief (ideally with the Discovery Brief path); it drives the whole pipeline — explore → plan → execute → verify → PR — delegating to specialists and pausing at approval gates.
@@ -142,9 +142,9 @@ When you don't need the full pipeline:
 | Plan a safe DB migration    | `/planning:db-migration` |
 | Write a conventional commit | `/git:commit`            |
 
-Full intent → command map: [`CLAUDE.md` § Quick Reference](./CLAUDE.md).
+Full intent → command map: [`CLAUDE.md` § Quick Reference](./CLAUDE.md#quick-reference--which-command-to-use).
 
-> **Note:** you don't invoke `/workflow:explore`, `task-breakdown`, `execute-task`, or `verify-spec` by hand — the Delivery Orchestrator runs those as pipeline stages. Reach for them directly only when debugging the pipeline itself.
+> **Note:** you don't invoke `/workflow:explore`, `/workflow:task-breakdown`, `/workflow:execute-task`, or `/workflow:verify-spec` by hand — the Delivery Orchestrator runs those as pipeline stages. Reach for them directly only when debugging the pipeline itself.
 
 ## The memory layer
 
