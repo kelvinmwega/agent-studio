@@ -11,32 +11,32 @@ Each agent exists in two forms:
 
 ### 🏢 Studio & Business Layer
 
-| Agent                      | Role                                                  | Status         |
-| -------------------------- | ----------------------------------------------------- | -------------- |
-| `studio-director`          | Strategy, project intake (Phase 1 Discovery), positioning, go-to-market | ✅ Active      |
-| `solutions-architect`      | Pre-sales scoping, solution design (Phase 2), Delivery Advisory Mode | ✅ Active      |
-| `financial-controller`     | Project costing, pricing, P&L, invoicing              | 🔲 Placeholder |
-| `legal-compliance-advisor` | Regulatory mapping, GDPR, CQC, FCA, IP                | 🔲 Placeholder |
-| `head-of-growth`           | GTM execution, case studies, content, lead gen        | 🔲 Placeholder |
+| Agent                      | Role                                                                    | Status    |
+| -------------------------- | ----------------------------------------------------------------------- | --------- |
+| `studio-director`          | Strategy, project intake (Phase 1 Discovery), positioning, go-to-market | ✅ Active |
+| `solutions-architect`      | Pre-sales scoping, solution design (Phase 2), Delivery Advisory Mode    | ✅ Active |
+| `financial-controller`     | Project costing, pricing, P&L, invoicing                                | ✅ Active |
+| `legal-compliance-advisor` | Regulatory mapping, GDPR, CQC, FCA, IP                                  | ✅ Active |
+| `head-of-growth`           | GTM execution, case studies, content, lead gen                          | ✅ Active |
 
 ### 👷 Engineering Delivery Layer
 
-| Agent                      | Role                                                   | Status    |
-| -------------------------- | ------------------------------------------------------ | --------- |
+| Agent                      | Role                                                                                                                  | Status    |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------- | --------- |
 | `delivery-orchestrator`    | Orchestrated feature delivery (Phases 4–5) — state machine, approval gates, SA Delivery Advisory delegation, fix loop | ✅ Active |
-| `product-manager`          | PRDs, user stories, feature specs, acceptance criteria (Phase 3) | ✅ Active |
-| `tech-lead`                | Architecture, PR reviews, system design, tech debt     | ✅ Active |
-| `senior-frontend-engineer` | Next.js, React, UI components, client state            | ✅ Active |
-| `senior-backend-engineer`  | NestJS, GraphQL, Prisma, APIs, auth                    | ✅ Active |
-| `senior-devops-engineer`   | Terraform, AWS, Docker, CI/CD, monitoring              | ✅ Active |
-| `fullstack-mern-engineer`  | Full-stack feature work, e-commerce monorepo           | ✅ Active |
+| `product-manager`          | PRDs, user stories, feature specs, acceptance criteria (Phase 3)                                                      | ✅ Active |
+| `tech-lead`                | Architecture, PR reviews, system design, tech debt                                                                    | ✅ Active |
+| `senior-frontend-engineer` | Next.js, React, UI components, client state                                                                           | ✅ Active |
+| `senior-backend-engineer`  | NestJS, GraphQL, Prisma, APIs, auth                                                                                   | ✅ Active |
+| `senior-devops-engineer`   | Terraform, AWS, Docker, CI/CD, monitoring                                                                             | ✅ Active |
+| `fullstack-mern-engineer`  | Full-stack feature work, e-commerce monorepo                                                                          | ✅ Active |
 
 ### Agent Memory Convention
 
-| Memory Type | Agents                                                                                                        | Rationale                                                                                    |
-| ----------- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `project`   | senior-frontend, senior-backend, senior-devops, fullstack-mern, tech-lead                                     | Implementation agents track project-specific patterns, file layouts, and technical decisions |
-| `user`      | studio-director, solutions-architect, delivery-orchestrator, product-manager, head-of-growth, financial-controller, legal-compliance | Advisory and orchestration agents track user preferences, communication style, and strategic context |
+| Memory Type | Agents                                                                                                                                       | Rationale                                                                                            |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `project`   | senior-frontend-engineer, senior-backend-engineer, senior-devops-engineer, fullstack-mern-engineer, tech-lead                                | Implementation agents track project-specific patterns, file layouts, and technical decisions         |
+| `user`      | studio-director, solutions-architect, delivery-orchestrator, product-manager, head-of-growth, financial-controller, legal-compliance-advisor | Advisory and orchestration agents track user preferences, communication style, and strategic context |
 
 When adding a new agent, assign `project` if it writes code or reviews implementations; assign `user` if it advises, scopes, or strategises.
 
@@ -102,7 +102,7 @@ Every project's strategic context lives in a single canonical artefact at `docs/
 
 ## Shared Conventions
 
-Every agent in this repo follows these rules. No exceptions.
+Every agent in this repo follows these rules. No exceptions. Because they are **always in context**, agents inherit these conventions — agent prompts must not restate them. See `docs/CONTEXT-ENGINEERING.md` for the studio's context- and token-efficiency doctrine.
 
 ### Language & Tone
 
@@ -225,6 +225,7 @@ Discovery Brief: docs/intake/foodie-social/DISCOVERY-BRIEF.md. PRD story: US-001
 The orchestrator reads the Discovery Brief first and records its path in `state.discoveryBrief`. If delivery reveals the strategic premise is wrong, it escalates back to the Studio Director rather than revising the brief itself.
 
 **Hard constraints:**
+
 - Does not write application code (rule 11)
 - Does not make architectural decisions (rule 12) — routes to Solutions Architect in Delivery Advisory Mode
 - Does not make strategic decisions (rule 13) — escalates to Studio Director
@@ -250,7 +251,7 @@ Has two modes. Invoke for either:
 - Do **not** produce a full 15-section Solution Design Document for these — the TDR format is deliberately small to work inside a fix loop (minutes, not hours)
 - See `.claude/agents/solutions-architect.md` § Delivery Advisory Mode for the invocation envelope and output format
 
-The Delivery Orchestrator routes to Delivery Advisory Mode via its **principle-based Architectural Routing Rules**: any *generative* change (multiple viable options, non-obvious tradeoffs) goes to SA, regardless of pillar; *reactive* changes (observation dictates the value) use the escape hatch — **except in the Security pillar, which has no escape hatch, ever**. Every decision is recorded in `state.decisions[]` with `pillars` (8-pillar multi-select: application, data, infrastructure, observability, security, ci-cd, integration, performance-cost) and `driftSurfaces`. See `.claude/agents/delivery-orchestrator.md` § Architectural Routing Rules and `docs/reviews/ARCHITECTURAL-ROUTING-POLICY-DESIGN.md`.
+The Delivery Orchestrator routes to Delivery Advisory Mode via its **principle-based Architectural Routing Rules**: any _generative_ change (multiple viable options, non-obvious tradeoffs) goes to SA, regardless of pillar; _reactive_ changes (observation dictates the value) use the escape hatch — **except in the Security pillar, which has no escape hatch, ever**. Every decision is recorded in `state.decisions[]` with `pillars` (8-pillar multi-select: application, data, infrastructure, observability, security, ci-cd, integration, performance-cost) and `driftSurfaces`. See `.claude/agents/delivery-orchestrator.md` § Architectural Routing Rules and `docs/reviews/ARCHITECTURAL-ROUTING-POLICY-DESIGN.md`.
 
 ### Product Manager (`product-manager`)
 
@@ -261,6 +262,39 @@ Invoke when you need to:
 - Prioritise a backlog or compare feature tradeoffs
 - Understand user impact or scope a feature's MVP vs full version
 - Write release notes or changelog entries aimed at users
+
+### Financial Controller (`financial-controller`)
+
+Invoke when you need to:
+
+- Turn a Solutions Architect effort estimate into a loaded delivery cost and a margin-protected GBP price
+- Choose an engagement model (fixed-price, day-rate, retainer, SaaS) and set or apply the rate card
+- Build or review engagement P&L, burn/runway, or deposit/milestone invoicing
+- Model SaaS unit economics for a productised vertical
+
+Provides internal commercial guidance, not regulated tax advice — material tax positions go to a qualified UK accountant. **Do not** invoke for contract drafting (→ `legal-compliance-advisor`) or effort estimation (→ `solutions-architect`).
+
+### Legal & Compliance Advisor (`legal-compliance-advisor`)
+
+Invoke when you need to:
+
+- Map UK/EU regulatory obligations (UK GDPR/DPA 2018, CQC, FCA, NHS DTAC, ISO 27001, EU AI Act) to architectural controls
+- Run a pre-engagement compliance audit or a DPIA-trigger check
+- Flag contract and IP risk (liability caps, indemnities, controller/processor terms, open-source licences)
+- Produce a Compliance Decision Record (CDR) during delivery
+
+Always routed (with the Solutions Architect) on **Security-pillar** work — auth, PII, payment, encryption, deletion — which has no escape hatch. Provides guidance, not legal advice; formal matters go to a qualified UK solicitor.
+
+### Head of Growth (`head-of-growth`)
+
+Invoke when you need to:
+
+- Produce a case study from a completed, permissioned build
+- Plan a UK vertical campaign (NHS/social care, fintech, logistics) or a content/thought-leadership theme
+- Shape lead generation, public-sector listings (G-Cloud / Digital Outcomes), or partner marketing
+- Draft GTM assets and messaging
+
+Executes the Studio Director's strategy (does not set it); verifies technical claims with the `solutions-architect` and clears PECR / ASA / logo permissions with the `legal-compliance-advisor`.
 
 ### Tech Lead (`tech-lead`)
 
@@ -346,20 +380,20 @@ The orchestrator is opt-in. All agents and skills work independently without it.
 
 ### Workflow Skills (`.claude/commands/workflow/`)
 
-| Skill            | Purpose                                         | Primary Agent        |
-| ---------------- | ----------------------------------------------- | -------------------- |
-| `explore`        | Socratic brainstorming → Design Document        | Solutions Architect  |
-| `task-breakdown` | Design → micro-tasks with dependencies          | Tech Lead            |
-| `execute-task`   | Single task execution in fresh context          | Assigned engineer    |
-| `tdd`            | RED-GREEN-REFACTOR test-first protocol          | All engineers        |
-| `verify-spec`    | Two-pass review: spec compliance + code quality | Tech Lead            |
-| `retrospective`  | Post-delivery learning loop                     | Tech Lead            |
+| Skill            | Purpose                                         | Primary Agent         |
+| ---------------- | ----------------------------------------------- | --------------------- |
+| `explore`        | Socratic brainstorming → Design Document        | Solutions Architect   |
+| `task-breakdown` | Design → micro-tasks with dependencies          | Tech Lead             |
+| `execute-task`   | Single task execution in fresh context          | Assigned engineer     |
+| `tdd`            | RED-GREEN-REFACTOR test-first protocol          | All engineers         |
+| `verify-spec`    | Two-pass review: spec compliance + code quality | Tech Lead             |
+| `retrospective`  | Post-delivery learning loop                     | Tech Lead             |
 | `resume`         | Read state file, determine next action          | Delivery Orchestrator |
 
 ### Approval Gates
 
-| Gate            | When                 | Who              |
-| --------------- | -------------------- | ---------------- |
+| Gate            | When                 | Who                     |
+| --------------- | -------------------- | ----------------------- |
 | Design approval | After explore phase  | {{USER_NAME}}           |
 | Plan approval   | After task breakdown | {{USER_NAME}}           |
 | PR approval     | After verification   | {{USER_NAME}} + Copilot |

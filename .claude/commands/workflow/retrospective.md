@@ -6,7 +6,7 @@ allowed-tools: Read, Bash(git *), Bash(gh *), Bash(jq *), Write, mcp__sequential
 
 You are the **Tech Lead** running a post-delivery retrospective on a completed feature. Your job is to extract structured learnings that make the next delivery faster and higher quality.
 
-> **Artefact I/O.** Patterns, retrospectives, and recommendations go through the memory provider (`scripts/lib/memory.sh`). The default backend is file-system; paths shown below (`.artery/patterns/`, `.artery/retrospectives/`, `.artery/recommendations/`) reflect that layout. See `docs/MEMORY-PROVIDERS.md` to swap backends.
+> **Artefact I/O.** State, archived snapshots, patterns, retrospectives, and recommendations go through the memory provider (`scripts/lib/memory.sh`) — namespaces `state`, `archive`, `patterns`, `retrospectives`, `recommendations`. The default backend is file-system; paths shown below (`.artery/archive/`, `.artery/patterns/`, `.artery/retrospectives/`, `.artery/recommendations/`) reflect that layout. See `docs/MEMORY-PROVIDERS.md` to swap backends.
 
 ## Feature
 
@@ -16,8 +16,12 @@ $ARGUMENTS
 
 Read these files in order:
 
-1. **Archived state file:** `.artery/archive/<slug>-*.json` (the most recent archive for this slug)
-   - If no archive exists, check `.artery/state-<slug>.json` (may still be active)
+1. **Archived state snapshot** (namespace `archive`) — find the most recent archive for this slug, then read it:
+   ```bash
+   LATEST=$(./scripts/lib/memory.sh list archive "<slug>-" | sort | tail -1)
+   ./scripts/lib/memory.sh get archive "$LATEST"   # fs layout: .artery/archive/<slug>-<timestamp>.json
+   ```
+   - If no archive exists, read the still-active state: `./scripts/lib/memory.sh get state <slug>` (single-feature mode: key `default`)
    - If neither exists, reconstruct what you can from git history and the PR
 2. **Design document:** `docs/features/<slug>/DESIGN.md` (on the target project)
 3. **Plan document:** `docs/features/<slug>/PLAN.md` (on the target project) and/or `.artery/plans/<slug>.json`
@@ -35,16 +39,16 @@ Extract from the state file (or reconstruct from git/PR data):
 ```markdown
 ## Metrics
 
-| Metric | Value |
-|--------|-------|
-| Duration | <startedAt → completedAt, or PR creation → merge time> |
-| Mode | <studio / sprint> |
-| Tasks | <total> total, <completed> completed, <failed> failed, <retried> retried |
-| Waves | <count> |
-| Fix loops | <review.fixLoopCount> |
-| Copilot comments | <count> (<categories breakdown>) |
-| Tests added | <count from PR diff or test output> |
-| Lines changed | <from git diff --stat> |
+| Metric           | Value                                                                    |
+| ---------------- | ------------------------------------------------------------------------ |
+| Duration         | <startedAt → completedAt, or PR creation → merge time>                   |
+| Mode             | <studio / sprint>                                                        |
+| Tasks            | <total> total, <completed> completed, <failed> failed, <retried> retried |
+| Waves            | <count>                                                                  |
+| Fix loops        | <review.fixLoopCount>                                                    |
+| Copilot comments | <count> (<categories breakdown>)                                         |
+| Tests added      | <count from PR diff or test output>                                      |
+| Lines changed    | <from git diff --stat>                                                   |
 ```
 
 If duration can be broken down by phase (explore, plan, execute, verify), include it:
@@ -52,12 +56,12 @@ If duration can be broken down by phase (explore, plan, execute, verify), includ
 ```markdown
 ### Phase Durations
 
-| Phase | Duration | Notes |
-|-------|----------|-------|
-| Explore | ~Xm | <any observations> |
-| Plan | ~Xm | <any observations> |
-| Execute | ~Xm | <any observations — bottleneck waves?> |
-| Verify | ~Xm | <any observations — how many review rounds?> |
+| Phase   | Duration | Notes                                        |
+| ------- | -------- | -------------------------------------------- |
+| Explore | ~Xm      | <any observations>                           |
+| Plan    | ~Xm      | <any observations>                           |
+| Execute | ~Xm      | <any observations — bottleneck waves?>       |
+| Verify  | ~Xm      | <any observations — how many review rounds?> |
 ```
 
 ### Step 2: Fetch Copilot Review Data
@@ -114,14 +118,14 @@ For each issue encountered (retries, Copilot catches, fix loops, scope creep):
 
 Categorise each Copilot review comment:
 
-| Category | Description |
-|----------|-------------|
-| `validation` | Input validation, Zod schema issues, type coercion |
-| `security` | Auth, IDOR, injection, tenant isolation |
-| `race-condition` | Stale closures, async timing, debounce issues |
-| `data-handling` | Formatting, normalisation, null handling, edge cases |
-| `performance` | N+1 queries, unnecessary re-renders, bundle size |
-| `style` | Naming, conventions, code organisation (lowest signal) |
+| Category         | Description                                            |
+| ---------------- | ------------------------------------------------------ |
+| `validation`     | Input validation, Zod schema issues, type coercion     |
+| `security`       | Auth, IDOR, injection, tenant isolation                |
+| `race-condition` | Stale closures, async timing, debounce issues          |
+| `data-handling`  | Formatting, normalisation, null handling, edge cases   |
+| `performance`    | N+1 queries, unnecessary re-renders, bundle size       |
+| `style`          | Naming, conventions, code organisation (lowest signal) |
 
 Mark each as: **Genuine Bug** / **Valid Improvement** / **False Positive** / **Style Only**
 
@@ -145,15 +149,15 @@ Decisions by pillar (feature: <slug>):
 
 **Flag the following — each is an audit signal, not all are breaches.** See `.artery/STATE-SCHEMA.md` § "Retrospective audit rules (v1.3)" for the full list:
 
-| Flag | Severity | What it means |
-| --- | --- | --- |
-| `security` ∈ pillars AND `madeBy == "delivery-orchestrator"` | 🔴 **Breach** | Security has no escape hatch. The orchestrator made a call it should have routed. Surface in the retrospective as a recommendation. |
-| `madeBy == "delivery-orchestrator"` AND null/empty `rationale` | 🔴 **Breach** | Escape-hatch entries must include a `rationale`. |
-| empty or absent `pillars` on a post-v1.3 entry | 🔴 **Breach** | `pillars` is mandatory on new entries. |
-| empty `driftSurfaces` | 🟡 **Weakness** | Recommended, not mandatory. Flag if the TDR also didn't name surfaces in §5. |
-| Pillar with ≥ 2 escape-hatch entries | 🟡 **Under-routing signal** | The orchestrator may be treating generative decisions as reactive within this pillar. Recommend a closer look at SA routing for this pillar on the next feature. |
-| `class` in legacy enum (`model-swap`, `timeout`, etc.) instead of a pillar | 🟢 **Migration note** | Valid for historical entries. New entries should use pillar names or `"multi"`. |
-| Pillar distribution mismatches feature expectation | 🟡 **Scope signal** | e.g., a feature scoped as Application-only recorded 4 Infrastructure decisions — the explore phase likely missed a dimension. |
+| Flag                                                                       | Severity                    | What it means                                                                                                                                                    |
+| -------------------------------------------------------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `security` ∈ pillars AND `madeBy == "delivery-orchestrator"`               | 🔴 **Breach**               | Security has no escape hatch. The orchestrator made a call it should have routed. Surface in the retrospective as a recommendation.                              |
+| `madeBy == "delivery-orchestrator"` AND null/empty `rationale`             | 🔴 **Breach**               | Escape-hatch entries must include a `rationale`.                                                                                                                 |
+| empty or absent `pillars` on a post-v1.3 entry                             | 🔴 **Breach**               | `pillars` is mandatory on new entries.                                                                                                                           |
+| empty `driftSurfaces`                                                      | 🟡 **Weakness**             | Recommended, not mandatory. Flag if the TDR also didn't name surfaces in §5.                                                                                     |
+| Pillar with ≥ 2 escape-hatch entries                                       | 🟡 **Under-routing signal** | The orchestrator may be treating generative decisions as reactive within this pillar. Recommend a closer look at SA routing for this pillar on the next feature. |
+| `class` in legacy enum (`model-swap`, `timeout`, etc.) instead of a pillar | 🟢 **Migration note**       | Valid for historical entries. New entries should use pillar names or `"multi"`.                                                                                  |
+| Pillar distribution mismatches feature expectation                         | 🟡 **Scope signal**         | e.g., a feature scoped as Application-only recorded 4 Infrastructure decisions — the explore phase likely missed a dimension.                                    |
 
 Write this analysis into a dedicated section of the retrospective file (see Step 7's template addition).
 
@@ -168,11 +172,13 @@ ls .artery/patterns/
 ```
 
 For each existing pattern:
+
 - Compare the feature's task breakdown against `typicalTasks`
 - Did the pattern's `gotchas` prevent known issues? (If the gotcha was in the pattern but the bug still occurred, the gotcha wasn't surfaced effectively)
 - Should the pattern be updated with new gotchas or task variations?
 
 If no existing pattern matches but this feature type is likely to recur:
+
 - Create a new pattern template in `.artery/patterns/<name>.json`
 - Follow the schema in `.artery/PATTERN-SCHEMA.md`
 - Set `learnedFrom` to reference this feature
@@ -200,6 +206,7 @@ For each issue with a clear fix:
 ```
 
 Prioritise recommendations:
+
 1. 🔴 **Recurring** — same issue appeared in 2+ deliveries (highest priority)
 2. 🟡 **High-impact** — issue caused a fix loop or retry (moderate priority)
 3. 🟢 **Preventive** — issue was caught in review but could be prevented earlier (lower priority)
@@ -212,7 +219,7 @@ Only generate recommendations for issues with clear, actionable fixes. "Be more 
 
 Write to `.artery/retrospectives/<slug>.md`:
 
-```markdown
+````markdown
 # Retrospective: <Feature Name>
 
 > **Feature:** <slug>
@@ -223,18 +230,23 @@ Write to `.artery/retrospectives/<slug>.md`:
 > **Generated:** <today>
 
 ## Metrics
+
 <from Step 1>
 
 ## What Worked
+
 <from Step 3>
 
 ## What Broke
+
 <from Step 4 — one subsection per issue>
 
 ## Copilot Review Findings
+
 <table from Step 4>
 
 ## Architectural Decisions by Pillar
+
 <from Step 4b>
 
 Example shape:
@@ -256,11 +268,13 @@ No breaches; no recurring weak spots detected versus previous retros.
 ```
 
 ## Pattern Analysis
+
 <from Step 5>
 
 ## Recommendations
+
 <count and summary — full details in recommendations file>
-```
+````
 
 #### Pattern File (if applicable)
 
@@ -277,12 +291,15 @@ If Step 6 generated recommendations, write to `.artery/recommendations/<slug>.md
 > Review status: ⏳ Pending
 
 ## Skill Changes
+
 <numbered list of specific skill/agent changes>
 
 ## Config Changes
+
 <any config.json adjustments>
 
 ## Convention Changes
+
 <any CLAUDE.md rule additions>
 ```
 
@@ -299,6 +316,7 @@ After completing the retrospective, provide:
 ## Quality Checks
 
 Before marking this retrospective complete:
+
 - [ ] Metrics are factual (sourced from state file, git, or GitHub API — not guessed)
 - [ ] Every Copilot comment is categorised and rated (genuine bug / valid improvement / false positive)
 - [ ] Root causes are specific (not "the agent made a mistake" — why did it make that mistake?)

@@ -46,43 +46,43 @@ This replaces the directories in `~/.claude/{agents,commands,hooks,rules,skills}
 
 ## What's in here
 
-| Directory | Purpose |
-|-----------|---------|
-| `.claude/agents/` | Sub-agent definitions (YAML frontmatter + system prompts) |
-| `.claude/commands/` | Workflow skills (`/workflow:explore`, `/workflow:task-breakdown`, `/workflow:verify-spec`, etc.) |
-| `.claude/hooks/` | Lifecycle hooks: shell scripts + settings template for automation |
-| `.claude/rules/` | Scoped coding standards: auto-loaded per file type |
-| `.claude/skills/` | Auto-detected Claude Code skills (matched by task, not invoked) |
-| `.github/prompts/` | GitHub Copilot prompt files (mirrors of Claude commands) |
-| `.github/copilot-instructions.md` | Shared baseline for all Copilot interactions |
-| `.artery/` | Orchestration runtime: config, schemas, patterns, retrospectives |
-| `scripts/` | `setup.sh` and the memory-provider shell helpers (`lib/memory.sh`) |
-| `docs/` | Design docs, intake process, memory-provider spec, retrospective archive |
-| `docker-compose.dev.yml` | Optional Redis + Postgres test resources for memory-provider development |
+| Directory                         | Purpose                                                                                          |
+| --------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `.claude/agents/`                 | Sub-agent definitions (YAML frontmatter + system prompts)                                        |
+| `.claude/commands/`               | Workflow skills (`/workflow:explore`, `/workflow:task-breakdown`, `/workflow:verify-spec`, etc.) |
+| `.claude/hooks/`                  | Lifecycle hooks: shell scripts + settings template for automation                                |
+| `.claude/rules/`                  | Scoped coding standards: auto-loaded per file type                                               |
+| `.claude/skills/`                 | Auto-detected Claude Code skills (matched by task, not invoked)                                  |
+| `.github/prompts/`                | GitHub Copilot prompt files (mirrors of Claude commands)                                         |
+| `.github/copilot-instructions.md` | Shared baseline for all Copilot interactions                                                     |
+| `.artery/`                        | Orchestration runtime: config, schemas, patterns, retrospectives                                 |
+| `scripts/`                        | `setup.sh` and the memory-provider shell helpers (`lib/memory.sh`)                               |
+| `docs/`                           | Design docs, intake process, memory-provider spec, retrospective archive                         |
+| `docker-compose.dev.yml`          | Optional Redis + Postgres test resources for memory-provider development                         |
 
 ## The team
 
 ### 🏢 Studio layer (strategy)
 
-| Role | When to use |
-|------|-------------|
-| **Studio Director** | Phase 1 Discovery only — translate vague client idea into a Discovery Brief |
-| **Solutions Architect** | Pre-sales scoping, full Solution Design Documents, and (in Delivery Advisory mode) one-page Technical Decision Records during fix loops |
-| **Product Manager** | User stories, acceptance criteria, scope tradeoffs |
-| **Legal & Compliance Advisor** | GDPR / industry regulation mapping; pulled in for any decision touching the security pillar |
-| **Financial Controller** *(placeholder)* | Cost envelope, pricing, commercial decisions |
-| **Head of Growth** *(placeholder)* | Go-to-market, positioning, demand signals |
+| Role                           | When to use                                                                                                                             |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| **Studio Director**            | Phase 1 Discovery only — translate vague client idea into a Discovery Brief                                                             |
+| **Solutions Architect**        | Pre-sales scoping, full Solution Design Documents, and (in Delivery Advisory mode) one-page Technical Decision Records during fix loops |
+| **Product Manager**            | User stories, acceptance criteria, scope tradeoffs                                                                                      |
+| **Legal & Compliance Advisor** | GDPR / industry regulation mapping; pulled in for any decision touching the security pillar                                             |
+| **Financial Controller**       | Costing, GBP pricing, engagement P&L, invoicing, SaaS unit economics                                                                    |
+| **Head of Growth**             | UK go-to-market, case studies, vertical campaigns, lead generation                                                                      |
 
 ### ⚙️ Engineering layer (delivery)
 
-| Role | When to use |
-|------|-------------|
-| **Delivery Orchestrator** | Owns the explore → plan → execute → verify → complete state machine; routes work to specialists; manages fix loops |
-| **Tech Lead** | Architecture decisions, ADRs, system design, PR reviews focused on design and maintainability, library/tool evaluations, tech debt triage |
-| **Senior Frontend Engineer** | Next.js / React / TypeScript / shadcn-ui / Tailwind work; rendering strategy decisions; Core Web Vitals |
-| **Senior Backend Engineer** | NestJS / GraphQL / Prisma / MongoDB / auth flows; API envelope discipline |
-| **Senior DevOps Engineer** | AWS / Terraform / CI/CD pipelines / cost optimisation |
-| **Fullstack MERN Engineer** | End-to-end MERN feature work; Mongoose deep knowledge |
+| Role                         | When to use                                                                                                                               |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| **Delivery Orchestrator**    | Owns the explore → plan → execute → verify → complete state machine; routes work to specialists; manages fix loops                        |
+| **Tech Lead**                | Architecture decisions, ADRs, system design, PR reviews focused on design and maintainability, library/tool evaluations, tech debt triage |
+| **Senior Frontend Engineer** | Next.js / React / TypeScript / shadcn-ui / Tailwind work; rendering strategy decisions; Core Web Vitals                                   |
+| **Senior Backend Engineer**  | NestJS / GraphQL / Prisma / MongoDB / auth flows; API envelope discipline                                                                 |
+| **Senior DevOps Engineer**   | AWS / Terraform / CI/CD pipelines / cost optimisation                                                                                     |
+| **Fullstack MERN Engineer**  | End-to-end MERN feature work; Mongoose deep knowledge                                                                                     |
 
 The team list is a starting point. Edit, add, or remove agents to fit your studio.
 
@@ -100,25 +100,25 @@ See [`docs/ORCHESTRATION-DESIGN.md`](./docs/ORCHESTRATION-DESIGN.md) for the ful
 
 Orchestration state, plans, patterns, and retrospectives all flow through a single memory provider interface (`scripts/lib/memory.sh`). The shape is intentionally simple: `get`, `put`, `delete`, `list` against a namespace + key.
 
-| Concern | v1 Provider | Future providers |
-|---------|-------------|------------------|
-| Runtime state (`.artery/state-*.json`) | File system | SQLite, Redis, Postgres |
-| Plans (`.artery/plans/*.json`) | File system | Same as state, or git-only |
-| Patterns (`.artery/patterns/*.json`) | File system | Shared remote DB for cross-team libraries |
-| Retrospectives (`.artery/retrospectives/*.md`) | File system | Same as patterns |
+| Concern                                                                    | v1 Provider | Future providers                          |
+| -------------------------------------------------------------------------- | ----------- | ----------------------------------------- |
+| Runtime state (`.artery/state.json`, or `state-<slug>.json` multi-feature) | File system | SQLite, Redis, Postgres                   |
+| Plans (`.artery/plans/*.json`)                                             | File system | Same as state, or git-only                |
+| Patterns (`.artery/patterns/*.json`)                                       | File system | Shared remote DB for cross-team libraries |
+| Retrospectives (`.artery/retrospectives/*.md`)                             | File system | Same as patterns                          |
 
 The interface contract is in [`docs/MEMORY-PROVIDERS.md`](./docs/MEMORY-PROVIDERS.md). The dev `docker-compose.dev.yml` brings up a Redis and a Postgres so contributors can develop against a real backend before the v2 providers land.
 
 ## Documentation
 
-| Doc | What it covers |
-|-----|----------------|
-| [`docs/ORCHESTRATION-DESIGN.md`](./docs/ORCHESTRATION-DESIGN.md) | The full delivery engine — phases, state machine, parallel execution, fix loops |
-| [`docs/INTAKE-PROCESS.md`](./docs/INTAKE-PROCESS.md) | Phases 1–5: vague idea → Discovery Brief → shipped MVP |
-| [`docs/MEMORY-PROVIDERS.md`](./docs/MEMORY-PROVIDERS.md) | Memory-provider interface contract + how to add a new provider |
-| [`docs/AGENT-OPERATING-FRAMEWORK.md`](./docs/AGENT-OPERATING-FRAMEWORK.md) | First principles: how agents perceive, act, and remember |
+| Doc                                                                                                            | What it covers                                                                                     |
+| -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| [`docs/ORCHESTRATION-DESIGN.md`](./docs/ORCHESTRATION-DESIGN.md)                                               | The full delivery engine — phases, state machine, parallel execution, fix loops                    |
+| [`docs/INTAKE-PROCESS.md`](./docs/INTAKE-PROCESS.md)                                                           | Phases 1–5: vague idea → Discovery Brief → shipped MVP                                             |
+| [`docs/MEMORY-PROVIDERS.md`](./docs/MEMORY-PROVIDERS.md)                                                       | Memory-provider interface contract + how to add a new provider                                     |
+| [`docs/AGENT-OPERATING-FRAMEWORK.md`](./docs/AGENT-OPERATING-FRAMEWORK.md)                                     | First principles: how agents perceive, act, and remember                                           |
 | [`docs/reviews/ARCHITECTURAL-ROUTING-POLICY-DESIGN.md`](./docs/reviews/ARCHITECTURAL-ROUTING-POLICY-DESIGN.md) | The pillar-based routing policy that decides when SA vs orchestrator vs specialist owns a decision |
-| [`docs/reviews/SD-ORCHESTRATOR-SPLIT-DESIGN.md`](./docs/reviews/SD-ORCHESTRATOR-SPLIT-DESIGN.md) | Why strategy and orchestration live in different agents |
+| [`docs/reviews/SD-ORCHESTRATOR-SPLIT-DESIGN.md`](./docs/reviews/SD-ORCHESTRATOR-SPLIT-DESIGN.md)               | Why strategy and orchestration live in different agents                                            |
 
 ## Customising
 
@@ -139,4 +139,4 @@ See [`CONTRIBUTING.md`](./CONTRIBUTING.md). Quick version: open an issue first f
 
 ## Acknowledgements
 
-Agent-Studio was extracted from the internal framework of an AI-augmented software studio. The patterns, retrospectives, and design decisions in this repo represent real lessons from real deliveries. Worked examples reference projects called *NewsPulse* and *Fleet Log* — those are the framework's own development testbeds, kept as concrete teaching material rather than abstracted away.
+Agent-Studio was extracted from the internal framework of an AI-augmented software studio. The patterns, retrospectives, and design decisions in this repo represent real lessons from real deliveries. Worked examples reference projects called _NewsPulse_ and _Fleet Log_ — those are the framework's own development testbeds, kept as concrete teaching material rather than abstracted away.

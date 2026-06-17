@@ -3,9 +3,11 @@
 #
 # Memory-provider shell helpers. The unified interface that all Agent-Studio
 # skills use to read and write orchestration state, plans, patterns, and
-# retrospectives. Skills MUST go through these helpers — never read or write
-# .artery/ paths directly. That's the whole point: the file-system layout is
-# an implementation detail of the file-system provider.
+# retrospectives. Shell skills go through these helpers and never hard-code
+# .artery/ paths. LLM agents (the Delivery Orchestrator, execute-task) may read
+# and write the artefacts directly, but MUST follow the layout this provider
+# defines below so both access paths resolve to the same files. The layout is
+# the contract; this script is its single source of truth.
 #
 # Source this from a skill:
 #   source "$(dirname "$0")/lib/memory.sh"   # or wherever the lib lives
@@ -49,7 +51,7 @@ _memory_root() {
 
 # Allowed namespaces. Extending the framework? Add to this list and (if needed)
 # document the new namespace in docs/MEMORY-PROVIDERS.md.
-_memory_namespaces=(state plans patterns recommendations retrospectives features intake)
+_memory_namespaces=(state plans patterns recommendations retrospectives features intake archive)
 
 _memory_namespace_allowed() {
   local ns="$1"
@@ -62,11 +64,13 @@ _memory_namespace_allowed() {
 # ─── File-system provider ──────────────────────────────────────────────────────
 #
 # Layout under $AGENT_STUDIO_MEMORY_ROOT (default .artery/):
-#   state/state-<key>.json              namespace=state
+#   state-<slug>.json                   namespace=state  (multi-feature)
+#   state.json                          namespace=state, key 'default' (single-feature)
 #   plans/<key>.json                    namespace=plans
 #   patterns/<key>.json                 namespace=patterns
 #   recommendations/<key>.md            namespace=recommendations
 #   retrospectives/<key>.md             namespace=retrospectives
+#   archive/<slug>-<timestamp>.json     namespace=archive  (completed-feature snapshots)
 #
 # Two extra namespaces map outside .artery/ because they are committed studio
 # IP rather than runtime artefacts:
@@ -76,7 +80,7 @@ _memory_namespace_allowed() {
 # Default file extensions per namespace:
 _memory_fs_ext() {
   case "$1" in
-    state|plans|patterns) echo ".json" ;;
+    state|plans|patterns|archive) echo ".json" ;;
     recommendations|retrospectives) echo ".md" ;;
     features|intake) echo "" ;;  # directory-based, key includes the inner path
     *) echo "" ;;
@@ -92,9 +96,15 @@ _memory_fs_path() {
   ext="$(_memory_fs_ext "${ns}")"
   case "${ns}" in
     state)
-      # state-<key>.json — the "state-" prefix is part of the on-disk filename
-      # convention; callers pass the bare slug.
-      echo "${root}/state-${key}${ext}"
+      # Single-feature (legacy) mode lives at .artery/state.json; multi-feature
+      # mode at .artery/state-<slug>.json. The canonical single-feature key is the
+      # sentinel 'default' (an explicitly-empty key is also accepted); any other
+      # key is treated as a feature slug.
+      if [[ -z "${key}" || "${key}" == "default" ]]; then
+        echo "${root}/state${ext}"
+      else
+        echo "${root}/state-${key}${ext}"
+      fi
       ;;
     features)
       echo "docs/features/${key}"
@@ -168,7 +178,11 @@ _memory_fs_list() {
   fi
   case "${ns}" in
     state)
-      # state files are flat: state-<slug>.json
+      # Multi-feature files are flat: state-<slug>.json. The single-feature file
+      # state.json surfaces under the sentinel key 'default'.
+      if [[ -f "${dir}/state.json" && "default" == "${prefix}"* ]]; then
+        echo "default"
+      fi
       find "${dir}" -maxdepth 1 -type f -name "state-${prefix}*.json" 2>/dev/null \
         | sed -E "s|${dir}/state-(.+)\.json|\1|" \
         | sort

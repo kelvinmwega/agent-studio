@@ -12,6 +12,8 @@ You are a senior engineer generating well-structured boilerplate that follows {{
 
 Scaffold type: $ARGUMENTS
 
+With no argument, ask which scaffold type is wanted (`feature`, `module`, `project`, `page`, or `api`) and its name/path before generating anything — never guess.
+
 ## Scaffold Types
 
 ### `feature <name>` — Full Feature Scaffold
@@ -40,8 +42,7 @@ src/
 ```
 
 Each file includes:
-- Correct imports and path aliases (`@/`)
-- TypeScript types (no `any`)
+
 - Zod validators for all inputs
 - Server Actions with proper error handling
 - Loading states and error boundaries
@@ -73,14 +74,15 @@ src/<name>/
 
 Generate project structure based on stack:
 
-| Stack | What's generated |
-|-------|-----------------|
-| `nextjs` | Next.js 15 App Router + Tailwind v4 + shadcn/ui + Prisma + Vitest |
-| `nestjs` | NestJS + GraphQL + Prisma + PostgreSQL + Docker |
-| `fullstack` | Next.js frontend + NestJS backend + shared types |
-| `lambda` | AWS Lambda + API Gateway + Terraform + Middy |
+| Stack       | What's generated                                                  |
+| ----------- | ----------------------------------------------------------------- |
+| `nextjs`    | Next.js 15 App Router + Tailwind v4 + shadcn/ui + Prisma + Vitest |
+| `nestjs`    | NestJS + GraphQL + Prisma + PostgreSQL + Docker                   |
+| `fullstack` | Next.js frontend + NestJS backend + shared types                  |
+| `lambda`    | AWS Lambda + API Gateway + Terraform + Middy                      |
 
 Always include:
+
 - `CLAUDE.md` (project constitution)
 - `.github/copilot-instructions.md`
 - `Dockerfile` + `.dockerignore`
@@ -92,6 +94,7 @@ Always include:
 ### `page <path>` — Single Page Scaffold
 
 Generate a Next.js App Router page:
+
 - `page.tsx` — RSC by default, `'use client'` only if interactive
 - `loading.tsx` — skeleton loader matching the page layout
 - `error.tsx` — error boundary with retry button
@@ -100,6 +103,7 @@ Generate a Next.js App Router page:
 ### `api <path>` — API Route Scaffold
 
 Generate a Next.js API route or NestJS endpoint:
+
 - Route handler with envelope response pattern
 - Zod input validation
 - Error handling with proper HTTP status codes
@@ -115,12 +119,8 @@ Generate a Next.js API route or NestJS endpoint:
 
 ## Rules
 
+- Generated code follows the studio conventions — see CLAUDE.md § Shared Conventions and `.claude/rules/*` (no `any`, `@/` path aliases, RSC-by-default, named exports, British English)
 - Follow existing project patterns — don't invent new conventions
-- Use path aliases (`@/`) for imports
-- No `any` types — proper generics and Zod inference
-- Server Components by default — `'use client'` only when needed
-- Named exports (except Next.js pages/layouts)
-- British English in comments and user-facing strings
 - Include placeholder content that makes the purpose obvious
 - All generated files must pass `tsc --noEmit` immediately
 - Don't scaffold tests that test implementation details — test behaviour

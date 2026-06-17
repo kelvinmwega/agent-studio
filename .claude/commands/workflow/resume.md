@@ -54,8 +54,11 @@ if [ "$MULTI_FEATURE" = "true" ]; then
     fi
   fi
 else
-  # Single-feature mode — fixed key 'main'
-  ./scripts/lib/memory.sh get state main 2>/dev/null || echo "NO_STATE_FILE"
+  # Single-feature (legacy) mode — the state file is .artery/state.json. The
+  # provider maps the sentinel key 'default' to that file (multi-feature slugs
+  # map to .artery/state-<slug>.json), so both modes share one access path and
+  # agree with the orchestrator's direct reads.
+  ./scripts/lib/memory.sh get state default 2>/dev/null || echo "NO_STATE_FILE"
 fi
 ```
 
@@ -142,9 +145,9 @@ For stale tasks:
 After determining the next action, update the state via the memory helper. The provider implementation (file-system, SQLite, Redis, Postgres) handles atomic writes; skills don't have to worry about temp-file-and-rename gymnastics.
 
 ```bash
-# Single-feature mode: key is 'main'
-# Multi-feature mode: key is the feature slug
-KEY="<slug-or-main>"
+# Multi-feature mode: KEY is the feature slug → .artery/state-<slug>.json
+# Single-feature (legacy) mode: KEY is the sentinel 'default' → .artery/state.json
+KEY="<slug-or-default>"
 
 cat <<'EOF' | ./scripts/lib/memory.sh put state "$KEY"
 { ... updated state JSON ... }
@@ -268,8 +271,9 @@ fi
 
 ## State Initialisation (Fresh Start)
 
-If creating state from a plan:
+If creating state from a plan (illustrative template — `//` comments and `<placeholders>` mean it is not valid JSON as-is; substitute values and drop comments when writing the real file):
 
+<!-- prettier-ignore -->
 ```jsonc
 {
   "version": 1,
@@ -277,27 +281,48 @@ If creating state from a plan:
   "slug": "<from plan>",
   "brief": "<from design doc>",
   "mode": "<from config — studio or sprint>",
+
+  // Target project + paths (from the plan / orchestrator context — STATE-SCHEMA v1.3)
+  "targetProject": "<from plan>",
+  "targetProjectPath": "<absolute path to the target project>",
+  "agentsRepoPath": "<absolute path to this agents repo — where .artery/config.json lives>",
+  "featureBranch": "feat/<slug>",
+
+  // Discovery Brief path — auto-detect at docs/intake/<slug>/DISCOVERY-BRIEF.md in the
+  // target project, else null (legacy / direct feature work). (v1.2)
+  "discoveryBrief": "<path or null>",
+
   "phase": "execute",
   "startedAt": "<UTC ISO 8601 — date -u +%Y-%m-%dT%H:%M:%SZ>",
   "updatedAt": "<UTC ISO 8601 — date -u +%Y-%m-%dT%H:%M:%SZ>",
   "approvals": {
-    "design": { "approved": true, "approvedAt": "<UTC ISO 8601 — date -u +%Y-%m-%dT%H:%M:%SZ>" },
-    "plan": { "approved": true, "approvedAt": "<UTC ISO 8601 — date -u +%Y-%m-%dT%H:%M:%SZ>" },
-    "pr": { "approved": false },
+    "design": {
+      "approved": true,
+      "approvedAt": "<UTC ISO 8601 — date -u +%Y-%m-%dT%H:%M:%SZ>"
+    },
+    "plan": {
+      "approved": true,
+      "approvedAt": "<UTC ISO 8601 — date -u +%Y-%m-%dT%H:%M:%SZ>"
+    },
+    "pr": { "approved": false }
   },
   "plan": {
     "totalTasks": "<from plan>",
     "waves": "<from plan>",
-    "currentWave": 1,
+    "currentWave": 1
   },
   "tasks": "<copy from plan with status: pending>",
   "review": {
     "specCompliance": null,
     "codeQuality": null,
     "issuesFound": [],
-    "prNumber": null,
+    "fixLoopCount": 0,
+    "prNumber": null
   },
   "errors": [],
+
+  // Architectural decisions recorded during delivery (v1.1, extended v1.3). Empty is valid.
+  "decisions": []
 }
 ```
 
