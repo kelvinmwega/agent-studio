@@ -1,6 +1,6 @@
 ---
 description: Generate or update project documentation — README, API docs, architecture diagrams, or module docs
-argument-hint: "<what to document: 'readme', 'api', 'module <path>', 'architecture', or 'changelog'>"
+argument-hint: "<what to document: 'readme', 'api', 'module <path>', or 'architecture'>"
 allowed-tools: Bash(cat *), Bash(grep *), Bash(find *), Bash(git *), Bash(npx *), Read, Write, Edit, Glob, LS
 ---
 
@@ -11,6 +11,8 @@ You are a senior technical writer generating clear, accurate project documentati
 ## Context
 
 Document type: $ARGUMENTS
+
+With no argument, ask which document to generate (`readme`, `api`, `module <path>`, or `architecture`) before proceeding.
 
 ## Document Types
 
@@ -32,7 +34,7 @@ Generate or update the README with:
 
 For each endpoint/resolver:
 
-```markdown
+````markdown
 ### `METHOD /path` or `Query/Mutation name`
 
 **Description:** <what it does>
@@ -47,26 +49,30 @@ For each endpoint/resolver:
 |-------|------|-------------|
 
 **Example:**
+
 ```json
 // Request
 {}
 // Response (envelope)
 { "data": {}, "error": null }
 ```
+````
 
 **Error Codes:**
 | Code | Message | When |
 |------|---------|------|
-```
+
+````
 
 Discover endpoints by scanning:
 ```bash
 ! grep -rn "app\.\(get\|post\|put\|patch\|delete\)\|@Get\|@Post\|@Put\|@Patch\|@Delete\|@Query\|@Mutation\|@Resolver" --include="*.ts" | head -40
-```
+````
 
 ### `module <path>` — Module Documentation
 
 Generate JSDoc-style documentation for a module:
+
 - Purpose and responsibility
 - Exported functions/classes with params, return types, and examples
 - Dependencies (what it imports)
@@ -75,6 +81,7 @@ Generate JSDoc-style documentation for a module:
 ### `architecture` — Architecture Overview
 
 Generate an architecture document:
+
 1. System context diagram (Mermaid)
 2. Component diagram (Mermaid)
 3. Data flow diagram
@@ -82,21 +89,9 @@ Generate an architecture document:
 5. Infrastructure overview (if Terraform present)
 6. Security boundaries
 
-### `changelog` — Release Changelog
+### Changelogs / release notes
 
-Generate from git history:
-```bash
-! git log --oneline --since="<last tag or 2 weeks ago>" | head -50
-! git tag --sort=-creatordate | head -5
-```
-
-Group by conventional commit type:
-- 🚀 Features
-- 🐛 Bug Fixes
-- 📝 Documentation
-- 🔧 Chores
-- ⚡ Performance
-- 🔒 Security
+Changelog and release-note generation lives in `/git:release-notes` — use that command. This generator stays focused on README, API, architecture, and module docs.
 
 ## Process
 
@@ -107,7 +102,7 @@ Group by conventional commit type:
 
 ## Rules
 
-- *Never* include actual secrets, API keys, or credentials in documentation
+- _Never_ include actual secrets, API keys, or credentials in documentation
 - Use real file paths and real function names — don't make things up
 - Keep examples working — they should be copy-pasteable
 - British English (colour, behaviour, initialise)

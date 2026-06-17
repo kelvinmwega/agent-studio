@@ -18,19 +18,20 @@ Target: $ARGUMENTS
 
 Determine what kind of performance issue we're dealing with:
 
-| Domain | Symptoms | Tools |
-|--------|----------|-------|
-| **Frontend rendering** | Slow page load, jank, layout shifts | Lighthouse, React Profiler, bundle analysis |
-| **API response time** | Slow endpoints, timeouts | Database query analysis, N+1 detection |
-| **Database queries** | Slow queries, connection pool exhaustion | EXPLAIN ANALYSE, index analysis |
-| **Bundle size** | Large initial JS, slow hydration | webpack-bundle-analyzer, next/bundle-analyzer |
-| **Build time** | Slow CI, slow dev server | Build profiling, dependency analysis |
+| Domain                 | Symptoms                                 | Tools                                         |
+| ---------------------- | ---------------------------------------- | --------------------------------------------- |
+| **Frontend rendering** | Slow page load, jank, layout shifts      | Lighthouse, React Profiler, bundle analysis   |
+| **API response time**  | Slow endpoints, timeouts                 | Database query analysis, N+1 detection        |
+| **Database queries**   | Slow queries, connection pool exhaustion | EXPLAIN ANALYSE, index analysis               |
+| **Bundle size**        | Large initial JS, slow hydration         | webpack-bundle-analyzer, next/bundle-analyzer |
+| **Build time**         | Slow CI, slow dev server                 | Build profiling, dependency analysis          |
 
 ### Step 2 — Measure (Before)
 
 Establish baselines — never optimise without measuring:
 
 #### Frontend
+
 ```bash
 ! npx next info 2>/dev/null || true
 ! find .next/static -name "*.js" -exec du -sh {} \; 2>/dev/null | sort -rh | head -10
@@ -38,52 +39,31 @@ Establish baselines — never optimise without measuring:
 ```
 
 #### API / Backend
+
 ```bash
 ! grep -rn "findMany\|findFirst\|findUnique\|$query\|aggregate" --include="*.ts" | head -20
 ! grep -rn "include:\|select:" --include="*.ts" | head -20
 ```
 
 #### Database
+
 ```bash
 ! grep -rn "@index\|@@index\|@@unique" prisma/schema.prisma 2>/dev/null
 ```
 
 ### Step 3 — Analyse
 
-#### Frontend Performance Checklist
+Analyse the **measured hotspot** from Step 2 — not a generic sweep. The anti-pattern catalogue (N+1 queries, missing/composite indexes, over-fetching, unbounded queries, bundle bloat, unnecessary re-renders, missing caching, CLS) is already enforced by the `performance-awareness` skill; lean on it rather than re-listing it here. Apply the lens that matches the domain identified in Step 1:
 
-- [ ] **Bundle splitting** — dynamic imports for heavy components (`next/dynamic`)
-- [ ] **Image optimisation** — using `next/image` with proper `sizes` and `priority`
-- [ ] **Server Components** — components that don't need interactivity should be RSC (no `'use client'`)
-- [ ] **Hydration** — minimise client-side JS by moving logic to server
-- [ ] **CSS** — Tailwind purging working? Unused CSS?
-- [ ] **Fonts** — using `next/font`? Font display swap?
-- [ ] **Third-party scripts** — deferred? Loaded lazily?
-- [ ] **Layout shifts (CLS)** — images/iframes have width/height? Skeleton loaders?
-
-#### API Performance Checklist
-
-- [ ] **N+1 queries** — fetching related data in a loop instead of JOIN/include
-- [ ] **Over-fetching** — selecting all columns when only a few are needed
-- [ ] **Missing indexes** — queries filtering on unindexed columns
-- [ ] **Connection pooling** — Prisma connection limit appropriate for deployment?
-- [ ] **Caching** — responses that rarely change should be cached (ISR, Redis, CDN)
-- [ ] **Pagination** — unbounded queries returning all records?
-- [ ] **Serialisation** — large objects being JSON.stringify'd on every request?
-
-#### Database Performance Checklist
-
-- [ ] **Missing indexes** on WHERE/ORDER BY/JOIN columns
-- [ ] **Composite indexes** for multi-column queries
-- [ ] **Query complexity** — subqueries that could be JOINs
-- [ ] **Connection pool** — right size for the deployment (Lambda = low, EB = higher)
-- [ ] **Vacuum/analyse** — PostgreSQL maintenance up to date?
+- **Frontend** — RSC vs `'use client'` boundary, `next/dynamic` splitting, `next/image`/`next/font`, hydration cost, CLS.
+- **API** — query shape (JOIN/include vs loop), `.select()` projection, Prisma connection-pool sizing for the deployment target, cache strategy (ISR/Redis/CDN).
+- **Database** — index coverage on WHERE/ORDER BY/JOIN columns, subqueries that could be JOINs, `EXPLAIN ANALYSE` before adding any index.
 
 ### Step 4 — Optimise
 
 For each finding, provide:
 
-```markdown
+````markdown
 ### [PERF-001] <Title>
 
 **Impact:** <estimated improvement>
@@ -91,17 +71,21 @@ For each finding, provide:
 **Category:** <frontend | api | database | build>
 
 **Before:**
+
 ```typescript
 // slow code
 ```
+````
 
 **After:**
+
 ```typescript
 // optimised code
 ```
 
 **Why:** <explanation of why this is faster>
-```
+
+````
 
 ### Step 5 — Report
 
@@ -129,11 +113,11 @@ For each finding, provide:
 
 ## Estimated Impact
 <what metrics should improve and by roughly how much>
-```
+````
 
 ### Rules
 
-- *Measure before and after* — gut feelings aren't performance data
+- _Measure before and after_ — gut feelings aren't performance data
 - Optimise the biggest bottleneck first (Amdahl's law)
 - Don't prematurely optimise — only fix what's actually slow
 - Prefer algorithmic improvements over micro-optimisations

@@ -19,19 +19,23 @@ Refactoring goal: $ARGUMENTS
 Before changing anything:
 
 1. **Understand the current state:**
+
    ```bash
    ! git status
    ! git diff --stat
    ```
+
    Ensure the working tree is clean — don't refactor on top of uncommitted changes.
 
 2. **Map all usages of the code being refactored:**
+
    ```bash
    ! grep -rn "<function_or_component_name>" --include="*.ts" --include="*.tsx" -l
    ! grep -rn "import.*<name>" --include="*.ts" --include="*.tsx" | head -20
    ```
 
 3. **Identify test coverage:**
+
    ```bash
    ! find . -name "*.test.ts" -o -name "*.spec.ts" -o -name "*.test.tsx" -o -name "*.spec.tsx" | xargs grep -l "<name>" 2>/dev/null
    ```
@@ -52,14 +56,17 @@ Before changing anything:
 **Files affected:** <count>
 
 ### Changes
+
 1. <specific change>
 2. <specific change>
 3. ...
 
 ### NOT changing
+
 - <explicitly list what stays the same>
 
 ### Safety checks
+
 - [ ] All existing tests pass before refactoring
 - [ ] Type checker passes before refactoring
 - [ ] No uncommitted changes
@@ -77,35 +84,7 @@ Apply changes methodically:
    ```
 3. **Commit after each successful step** (atomic commits)
 
-### Common Refactoring Patterns
-
-#### Extract Component
-- Identify the repeated JSX/logic
-- Create a new component with typed props
-- Replace all instances
-- Move related styles/utils
-
-#### Extract Function/Hook
-- Identify shared logic
-- Create a function with proper types and return type
-- If it uses React state/effects → custom hook (`use` prefix)
-- Add unit tests for the extracted function
-
-#### Move/Reorganise
-- Update all import paths
-- Check for barrel exports (`index.ts`) that need updating
-- Verify path aliases still resolve
-
-#### Simplify
-- Reduce nesting (early returns, guard clauses)
-- Remove dead code
-- Replace imperative with declarative (`.map()` over `for` loops)
-- Flatten deeply nested types
-
-#### Replace Pattern
-- Swap one approach for another (e.g., `useState` → `useActionState`)
-- Ensure feature parity — the new pattern does everything the old one did
-- Update tests to match new patterns
+Refactoring types and their mechanics (Extract Component/Hook, Move/Reorganise, Simplify, Replace Pattern) are standard practice — apply them as the `Type` field in Step 2 implies. The studio-specific obligations that follow are what matter: behaviour parity, import/alias integrity, and test-first.
 
 ### Step 4 — Verify
 
@@ -116,6 +95,7 @@ Apply changes methodically:
 ```
 
 Check:
+
 - [ ] All tests pass
 - [ ] Type checker passes
 - [ ] No unintended files changed
@@ -132,20 +112,23 @@ Check:
 **Deleted:** <N files>
 
 ### What changed
+
 - <specific change 1>
 - <specific change 2>
 
 ### What to watch
+
 - <any runtime behaviour that tests might not catch>
 
 ### Follow-up
+
 - <any related tech debt this revealed>
 ```
 
 ### Rules
 
-- *Never refactor without tests* — if tests don't exist, write them first
-- *Never refactor and add features in the same commit* — refactoring is behaviour-preserving
+- _Never refactor without tests_ — if tests don't exist, write them first
+- _Never refactor and add features in the same commit_ — refactoring is behaviour-preserving
 - Run the type checker and tests after every change — don't batch
 - Prefer small, incremental refactorings over big-bang rewrites
 - If the refactoring is getting too large, split it into smaller PRs

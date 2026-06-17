@@ -72,18 +72,18 @@ Break the feature into logical work streams. Common patterns:
 
 Before decomposing, tag the **pillars** the feature touches and inventory the **drift surfaces** (files / config / docs that any task in this feature may modify and that must stay in sync with DESIGN.md).
 
-**Pillars** (multi-select — same vocabulary as `state.decisions[].pillars`, see `.artery/STATE-SCHEMA.md` § Pillars field):
+**Pillars** (multi-select — same vocabulary as `state.decisions[].pillars`):
 
-| Pillar | Covers |
-| --- | --- |
-| `application` | Business logic, UI, API surface, domain model behaviour, state, validation |
-| `data` | Schema, migrations, storage engine, indexing, retention, query patterns |
-| `infrastructure` | Compute, network, DNS, IaC modules, scaling, cost envelope, VPC, regions |
-| `observability` | Logging, metrics, traces, alerting, dashboards, SLOs, runbooks |
-| `security` | AuthN/AuthZ, secrets, encryption, IAM, TLS, threat model, compliance |
-| `ci-cd` | Pipeline stages, gating, deployment strategy, rollback, branch protection |
-| `integration` | Third-party APIs, webhooks, event contracts, rate-limit, vendor auth |
-| `performance-cost` | Caching, pagination, cost ceilings, throughput targets, latency budgets |
+- `application` — business logic, UI, API, validation
+- `data` — schema, migrations, storage, indexing
+- `infrastructure` — compute, network, DNS, IaC, scaling
+- `observability` — logging, metrics, traces, alerting
+- `security` — authN/authZ, secrets, encryption, IAM
+- `ci-cd` — pipeline, gating, deployment, rollback
+- `integration` — third-party APIs, webhooks, event contracts
+- `performance-cost` — caching, pagination, cost, latency
+
+Full definitions in `.artery/STATE-SCHEMA.md` § Pillars field.
 
 For each task you create in Step 2, tag the pillar(s) it touches. A task can touch more than one (e.g., a search endpoint with input validation is `["application", "data"]`; an OAuth flow change is `["security", "application", "integration"]`). The pillar tags drive two things:
 
@@ -114,24 +114,24 @@ For each work stream, create atomic tasks. Each task must be:
 
 For each task, define:
 
-| Field | Required | Description |
-|-------|----------|-------------|
-| `id` | Yes | Sequential: `task-001`, `task-002`, ... |
-| `title` | Yes | Concise description of what's being built |
-| `agent` | Yes | Which specialist agent executes this (by slug) |
-| `wave` | Yes | Parallelism group (1 = first, tasks in same wave run concurrently) |
-| `dependencies` | Yes | Array of task IDs that must complete before this can start |
-| `inputFiles` | Yes | Files the agent needs in its context envelope |
-| `acceptanceCriteria` | Yes | Array of testable conditions for "done" |
-| `complexity` | Yes | `S` (< 15 min), `M` (15-30 min), `L` (30-45 min) |
-| `testRequired` | Yes | `true` for code tasks, `false` for docs/config |
-| `pillars` | Yes | Subset of the 8 pillars this task touches (see Step 1b). Min length 1. |
-| `driftSurfaces` | Yes | Files / docs / config keys this task is the source-of-truth for. Empty array `[]` is valid for tasks that own no drift surfaces, but most code tasks own at least one. |
-| `referencePatterns` | Yes | Array of pattern names from `.artery/patterns/` whose lineage this task inherits (from Step 0). Empty array if no pattern matched. |
-| `adversarialCases` | Yes | Concrete bad-input / edge / failure scenarios the implementer must handle. Sourced from the design doc's risk register, edge-cases section, and matched-pattern gotchas. Min length 1 for any code task; min 3 for tasks that parse external/AI output (see § AI-output adversarial cases). Empty array `[]` only valid for pure docs/config tasks. |
-| `gotchas` | Yes | Verbatim copies of relevant `gotchas` from matched pattern(s). Empty array if no pattern matched. Specialists treat each entry as a hard "do not regress" item. |
-| `qualityBar` | Yes | Verbatim copies of relevant `qualityChecklist` items from matched pattern(s), plus design-derived quality items. Each entry becomes an additional AC at verify-spec time. |
-| `notes` | No | Free-form context that doesn't fit the structured fields above. Reference existing codebase patterns to mirror (e.g., "follow the pattern in AnalyticsDateFilter.tsx"). |
+| Field                | Required | Description                                                                                                                                                                                                                                                                                                                                         |
+| -------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                 | Yes      | Sequential: `task-001`, `task-002`, ...                                                                                                                                                                                                                                                                                                             |
+| `title`              | Yes      | Concise description of what's being built                                                                                                                                                                                                                                                                                                           |
+| `agent`              | Yes      | Which specialist agent executes this (by slug)                                                                                                                                                                                                                                                                                                      |
+| `wave`               | Yes      | Parallelism group (1 = first, tasks in same wave run concurrently)                                                                                                                                                                                                                                                                                  |
+| `dependencies`       | Yes      | Array of task IDs that must complete before this can start                                                                                                                                                                                                                                                                                          |
+| `inputFiles`         | Yes      | Files the agent needs in its context envelope                                                                                                                                                                                                                                                                                                       |
+| `acceptanceCriteria` | Yes      | Array of testable conditions for "done"                                                                                                                                                                                                                                                                                                             |
+| `complexity`         | Yes      | `S` (< 15 min), `M` (15-30 min), `L` (30-45 min)                                                                                                                                                                                                                                                                                                    |
+| `testRequired`       | Yes      | `true` for code tasks, `false` for docs/config                                                                                                                                                                                                                                                                                                      |
+| `pillars`            | Yes      | Subset of the 8 pillars this task touches (see Step 1b). Min length 1.                                                                                                                                                                                                                                                                              |
+| `driftSurfaces`      | Yes      | Files / docs / config keys this task is the source-of-truth for. Empty array `[]` is valid for tasks that own no drift surfaces, but most code tasks own at least one.                                                                                                                                                                              |
+| `referencePatterns`  | Yes      | Array of pattern names from `.artery/patterns/` whose lineage this task inherits (from Step 0). Empty array if no pattern matched.                                                                                                                                                                                                                  |
+| `adversarialCases`   | Yes      | Concrete bad-input / edge / failure scenarios the implementer must handle. Sourced from the design doc's risk register, edge-cases section, and matched-pattern gotchas. Min length 1 for any code task; min 3 for tasks that parse external/AI output (see § AI-output adversarial cases). Empty array `[]` only valid for pure docs/config tasks. |
+| `gotchas`            | Yes      | Verbatim copies of relevant `gotchas` from matched pattern(s). Empty array if no pattern matched. Specialists treat each entry as a hard "do not regress" item.                                                                                                                                                                                     |
+| `qualityBar`         | Yes      | Verbatim copies of relevant `qualityChecklist` items from matched pattern(s), plus design-derived quality items. Each entry becomes an additional AC at verify-spec time.                                                                                                                                                                           |
+| `notes`              | No       | Free-form context that doesn't fit the structured fields above. Reference existing codebase patterns to mirror (e.g., "follow the pattern in AnalyticsDateFilter.tsx").                                                                                                                                                                             |
 
 **Why these fields exist as first-class slots and not as `notes` prose:** specialist engineering agents (Frontend, Backend, DevOps, Fullstack MERN) read the task envelope and treat structured fields as authoritative. Information that lives only inside a `notes` blob competes for attention with file paths and AC text — and gets missed. The clustering-refactor delivery (NewsPulse PR #34) lost two real bugs to exactly this failure mode: matched-pattern gotchas were inlined into `notes` and the implementer didn't surface them as adversarial cases.
 
@@ -163,14 +163,15 @@ Before finalising waves, build a **file-write matrix** to catch parallel tasks t
 ```markdown
 ## File-Write Matrix
 
-| File | task-001 | task-002 | task-003 | task-004 |
-|------|----------|----------|----------|----------|
-| prisma/schema.prisma | W | | | |
-| src/lib/validators/vehicle.ts | | W | W | |
-| src/app/.../page.tsx | | | W | W |
+| File                          | task-001 | task-002 | task-003 | task-004 |
+| ----------------------------- | -------- | -------- | -------- | -------- |
+| prisma/schema.prisma          | W        |          |          |          |
+| src/lib/validators/vehicle.ts |          | W        | W        |          |
+| src/app/.../page.tsx          |          |          | W        | W        |
 ```
 
 Rules:
+
 - If two tasks in the **same wave** both write (`W`) to the same file → **move one to a later wave** with a dependency on the other
 - Read-only access to the same file is fine — only writes conflict
 - Common conflict files: `schema.prisma`, shared validators, layout files, `package.json`, config files
@@ -188,51 +189,11 @@ Group tasks into waves based on dependencies:
 
 Principle: **maximise parallelism without sacrificing correctness.**
 
-### Step 4b: Worktree Strategy for Parallel Waves
+### Step 4b: Worktree Isolation (planning constraint)
 
-When multiple tasks run in the same wave (parallel execution), each needs file-system isolation via **git worktrees**.
+Tasks in the same wave run concurrently in separate git worktrees, so **no two same-wave tasks may edit the same file** — serialise any file-sharing tasks across waves with an explicit dependency (this is what the Step 3 file-write matrix enforces).
 
-**Preferred approach — sibling worktrees (outside the repo):**
-
-> This is the default (`worktreeLocation: "sibling"` in `.artery/config.json`) and supersedes any earlier references to `.artery/worktrees/` as the default location.
-
-```bash
-# Orchestrator creates worktrees OUTSIDE the project directory
-# Ensure the parent directory exists first (git worktree add won't create it)
-mkdir -p ../project-worktrees
-
-# IMPORTANT: specify the feature branch, not main!
-git worktree add -b worktree-task-002 ../project-worktrees/task-002 feat/<feature-slug>
-git worktree add -b worktree-task-003 ../project-worktrees/task-003 feat/<feature-slug>
-```
-
-⚠️ **Branch provisioning gotcha:** If you create a worktree without specifying the feature branch, it defaults to `main`. Agents then need `git reset --hard feat/<branch>` before starting — wasted time and error-prone. Always specify the feature branch in the `git worktree add` command.
-
-This avoids glob pollution entirely — no tooling (Vitest, ESLint, tsc) will scan sibling directories.
-
-**Fallback — in-repo worktrees (requires exclusions):**
-
-If worktrees must live inside the repo (e.g., `.artery/worktrees/` or `.claude/worktrees/`), the following exclusions are **mandatory** in the project:
-
-```
-# vitest.config.ts → exclude array
-'.artery/worktrees/**', '.claude/worktrees/**'
-
-# eslint.config.js → ignores array
-'.artery/worktrees/**', '.claude/worktrees/**'
-
-# tsconfig.json → exclude array
-".artery/worktrees", ".claude/worktrees"
-```
-
-**Key gotchas from real-world usage:**
-- Vitest will discover test files inside worktrees and inflate test counts
-- ESLint will flag generated files (e.g., `next-env.d.ts`) in worktrees
-- `tsc --noEmit` will type-check worktree code, causing phantom errors
-- Prisma generated client is NOT shared between worktrees — each needs `npx prisma generate`
-- Agents CANNOT remove their own worktree (they're running inside it) — cleanup is the orchestrator's job
-
-In the plan, note the worktree strategy for any wave with 2+ concurrent tasks. For single-task waves, worktrees aren't needed.
+Planning does not provision worktrees. The orchestrator provisions, merges back, and cleans them up (see `delivery-orchestrator.md` § Architectural Routing Rules and its Wave Execution Loop); per-task worktree and environment setup lives in `execute-task.md` § Worktree & Environment Setup. In the plan, note only that a wave with 2+ concurrent tasks needs worktree isolation — single-task waves don't.
 
 ### Step 5: Estimate and Validate
 
@@ -261,7 +222,7 @@ Create two outputs:
 
 ## Feature pillars
 
-`application`, `data`  <!-- union of pillars across tasks; see Step 1b -->
+`application`, `data` <!-- union of pillars across tasks; see Step 1b -->
 
 ## Drift surfaces (feature-level)
 
@@ -272,6 +233,7 @@ Create two outputs:
 ## Wave 1 — <Theme>
 
 ### task-001: <Title>
+
 - **Agent:** <agent-slug>
 - **Complexity:** S/M/L
 - **Pillars:** `application`, `data`
@@ -292,18 +254,21 @@ Create two outputs:
   - Stale closure prevention verified
 
 ### task-002: <Title>
+
 ...
 
 ## Wave 2 — <Theme>
+
 ...
 
 ## Dependency Graph
-
 ```
+
 task-001 ──┐
-            ├── task-003 ──┐
-task-002 ──┘               ├── task-005
-            task-004 ──────┘
+├── task-003 ──┐
+task-002 ──┘ ├── task-005
+task-004 ──────┘
+
 ```
 
 ## Notes
@@ -383,11 +348,11 @@ After building the task list, create a traceability matrix in the PLAN.md that m
 ```markdown
 ## AC ↔ Task Matrix
 
-| AC# | Acceptance Criterion | Implementing Task(s) | Verification |
-|-----|---------------------|---------------------|-------------|
-| 1   | Search box filters by registration | task-002, task-005 | vehicle-search.test.ts |
-| 2   | Customer dropdown scopes results | task-004, task-005 | VehicleFilters.test.tsx |
-| ... | ... | ... | ... |
+| AC# | Acceptance Criterion               | Implementing Task(s) | Verification            |
+| --- | ---------------------------------- | -------------------- | ----------------------- |
+| 1   | Search box filters by registration | task-002, task-005   | vehicle-search.test.ts  |
+| 2   | Customer dropdown scopes results   | task-004, task-005   | VehicleFilters.test.tsx |
+| ... | ...                                | ...                  | ...                     |
 ```
 
 This matrix catches orphan ACs (designed but never implemented) and orphan tasks (built but not traced to a requirement). Both are red flags.
@@ -405,6 +370,7 @@ Enabling tasks run in Wave 1 in parallel with code foundations. This prevents Wa
 ## Quality Checks
 
 Before marking this phase complete:
+
 - [ ] Every design document AC maps to at least one task (check via AC ↔ Task Matrix)
 - [ ] No orphan ACs (designed but unassigned) and no orphan tasks (built but untraceable)
 - [ ] No task exceeds complexity `L` (30-45 min) — split if larger
@@ -426,6 +392,7 @@ Before marking this phase complete:
 ## What Happens Next
 
 This plan goes to {{USER_NAME}} for review. He may:
+
 - ✅ Approve it → triggers the `execute` phase (agents start building)
 - 🔄 Request changes → adjust tasks, reorder, split, or reassign
 - ➕ Add tasks → new requirements surfaced during review

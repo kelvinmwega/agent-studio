@@ -11,6 +11,7 @@ You are a senior backend engineer designing an API contract. Produce a complete,
 $ARGUMENTS
 
 ## Existing patterns (for consistency)
+
 !`find src -name "*.dto.ts" -o -name "*.input.ts" -o -name "*.schema.ts" 2>/dev/null | head -10 || echo "No existing DTOs found"`
 !`find src -name "*.resolver.ts" -o -name "*.controller.ts" 2>/dev/null | head -10 || echo "No existing resolvers/controllers found"`
 
@@ -21,12 +22,14 @@ For each endpoint/resolver, produce:
 ### 1. Endpoint Definition
 
 **REST (Lambda handler via API Gateway):**
+
 ```
 METHOD /api/v1/resource
 Auth: Required | Public
 ```
 
 **GraphQL (NestJS code-first resolver):**
+
 ```graphql
 type Query {
   resource(input: ResourceInput!): ResourceResponse!
@@ -50,9 +53,9 @@ interface CreateResourceInput {
 interface ApiResponse<T> {
   data: T | null;
   error: {
-    code: string;        // machine-readable: 'RESOURCE_NOT_FOUND'
-    message: string;     // human-readable: 'The requested resource was not found'
-    details?: unknown;   // validation errors, field-level info
+    code: string; // machine-readable: 'RESOURCE_NOT_FOUND'
+    message: string; // human-readable: 'The requested resource was not found'
+    details?: unknown; // validation errors, field-level info
   } | null;
   meta?: {
     page?: number;
@@ -66,15 +69,15 @@ interface ApiResponse<T> {
 interface Resource {
   id: string;
   name: string;
-  createdAt: string;     // ISO 8601
-  updatedAt: string;     // ISO 8601
+  createdAt: string; // ISO 8601
+  updatedAt: string; // ISO 8601
 }
 ```
 
 ### 3. Zod Schemas
 
 ```typescript
-import { z } from 'zod';
+import { z } from "zod";
 
 export const createResourceSchema = z.object({
   name: z.string().min(1).max(255),
@@ -87,8 +90,8 @@ export type CreateResourceInput = z.infer<typeof createResourceSchema>;
 export const listResourcesSchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
-  sortBy: z.enum(['createdAt', 'name']).default('createdAt'),
-  sortOrder: z.enum(['asc', 'desc']).default('desc'),
+  sortBy: z.enum(["createdAt", "name"]).default("createdAt"),
+  sortOrder: z.enum(["asc", "desc"]).default("desc"),
 });
 ```
 
@@ -102,7 +105,7 @@ export const listResourcesSchema = z.object({
   "description": "A sample resource"
 }
 
-// 201 Created — Success:
+// 201 Created — Success (single resource — meta omitted):
 {
   "data": {
     "id": "res_abc123",
@@ -111,14 +114,10 @@ export const listResourcesSchema = z.object({
     "createdAt": "2025-01-15T10:30:00.000Z",
     "updatedAt": "2025-01-15T10:30:00.000Z"
   },
-  "error": null,
-  "meta": {
-    "requestId": "req_xyz789",
-    "timestamp": "2025-01-15T10:30:00.000Z"
-  }
+  "error": null
 }
 
-// 400 Bad Request — Validation error:
+// 400 Bad Request — Validation error (meta omitted):
 {
   "data": null,
   "error": {
@@ -127,24 +126,29 @@ export const listResourcesSchema = z.object({
     "details": [
       { "field": "name", "message": "Required" }
     ]
-  },
-  "meta": {
-    "requestId": "req_xyz790",
-    "timestamp": "2025-01-15T10:30:01.000Z"
   }
+}
+
+// 200 OK — List (paginated — meta carries page/limit/total):
+{
+  "data": [
+    { "id": "res_abc123", "name": "Example Resource" }
+  ],
+  "error": null,
+  "meta": { "page": 1, "limit": 20, "total": 42 }
 }
 ```
 
 ### 5. Error Scenarios
 
-| Status | Error Code | When | Response |
-|--------|-----------|------|----------|
-| 400 | `VALIDATION_ERROR` | Invalid input | Field-level details |
-| 401 | `UNAUTHORISED` | Missing/invalid token | — |
-| 403 | `FORBIDDEN` | Insufficient permissions | — |
-| 404 | `RESOURCE_NOT_FOUND` | ID doesn't exist | — |
-| 409 | `CONFLICT` | Duplicate unique field | Which field conflicted |
-| 500 | `INTERNAL_ERROR` | Unhandled exception | — |
+| Status | Error Code           | When                     | Response               |
+| ------ | -------------------- | ------------------------ | ---------------------- |
+| 400    | `VALIDATION_ERROR`   | Invalid input            | Field-level details    |
+| 401    | `UNAUTHORISED`       | Missing/invalid token    | —                      |
+| 403    | `FORBIDDEN`          | Insufficient permissions | —                      |
+| 404    | `RESOURCE_NOT_FOUND` | ID doesn't exist         | —                      |
+| 409    | `CONFLICT`           | Duplicate unique field   | Which field conflicted |
+| 500    | `INTERNAL_ERROR`     | Unhandled exception      | —                      |
 
 ### 6. GraphQL Equivalent (if applicable)
 
@@ -153,11 +157,11 @@ export const listResourcesSchema = z.object({
 @Resolver(() => Resource)
 export class ResourceResolver {
   @Query(() => ResourceResponse)
-  async resource(@Args('id') id: string): Promise<ResourceResponse> {}
+  async resource(@Args("id") id: string): Promise<ResourceResponse> {}
 
   @Mutation(() => ResourceResponse)
   async createResource(
-    @Args('input') input: CreateResourceInput,
+    @Args("input") input: CreateResourceInput,
   ): Promise<ResourceResponse> {}
 }
 
@@ -173,7 +177,8 @@ export class CreateResourceInput {
 ```
 
 ## Rules
-- **Every** response uses `{ data, error, meta }` — no exceptions
+
+- **Every** response uses the canonical envelope defined in § 2 above — no exceptions
 - Use British English for error messages (`unauthorised`, `colour`, etc.)
 - Error codes are SCREAMING_SNAKE_CASE and machine-readable
 - IDs should use prefixed format where sensible (`usr_`, `res_`, `ord_`)

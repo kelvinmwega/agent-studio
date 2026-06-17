@@ -39,26 +39,22 @@ Brief background on why this matters. Reference existing patterns, user feedback
 
 ## Definition of Done
 
-- [ ] Feature implemented and working in dev environment
-- [ ] TypeScript strict — no `any`, proper types for all interfaces
-- [ ] Unit tests passing with >90% coverage on new code
-- [ ] API responses follow `{ data, error, meta }` envelope (if applicable)
-- [ ] Zod validation on all user inputs (if applicable)
+- [ ] Feature implemented and working in the dev environment
+- [ ] Meets the studio conventions — CLAUDE.md § Shared Conventions and `.claude/rules/*` (TypeScript, envelope, Zod, British English, no `console.log`)
+- [ ] Tests meet the targets in `.claude/rules/testing.md` § Coverage targets
 - [ ] Responsive design verified (mobile, tablet, desktop)
 - [ ] Accessibility checked (keyboard nav, screen reader, colour contrast)
-- [ ] British English in all UI copy
-- [ ] No `console.log` in production code
 - [ ] Code reviewed and approved
 - [ ] Documentation updated (if API or config changes)
 
 ## Sub-tasks
 
-| # | Task | Estimate | Notes |
-|---|------|----------|-------|
-| 1 | [Specific implementation task] | Xh | [Technical notes] |
-| 2 | [Another task] | Xh | |
-| 3 | [Write tests] | Xh | |
-| 4 | [Update docs] | Xh | |
+| #   | Task                           | Estimate | Notes             |
+| --- | ------------------------------ | -------- | ----------------- |
+| 1   | [Specific implementation task] | Xh       | [Technical notes] |
+| 2   | [Another task]                 | Xh       |                   |
+| 3   | [Write tests]                  | Xh       |                   |
+| 4   | [Update docs]                  | Xh       |                   |
 
 ## Technical Notes
 
@@ -69,6 +65,7 @@ Brief background on why this matters. Reference existing patterns, user feedback
 ```
 
 ## Rules
+
 - Be specific in acceptance criteria — "it works" is not an AC
 - Story points should reflect complexity, not just time
 - Sub-tasks should be small enough to complete in <4 hours each

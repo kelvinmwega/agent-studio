@@ -12,12 +12,15 @@ Current branch: !`git branch --show-current`
 Target branch: $ARGUMENTS (default: main)
 
 ### Commits since target branch
+
 !`git log --oneline $(git merge-base HEAD ${ARGUMENTS:-main})..HEAD`
 
 ### Full diff
+
 !`git diff $(git merge-base HEAD ${ARGUMENTS:-main})..HEAD --stat`
 
 ### Detailed changes
+
 !`git diff $(git merge-base HEAD ${ARGUMENTS:-main})..HEAD`
 
 ## Instructions
@@ -26,7 +29,9 @@ Target branch: $ARGUMENTS (default: main)
 2. **Generate** a PR with the following structure:
 
 ### PR Title
+
 Use conventional commit format: `type(scope): concise description`
+
 - Types: feat, fix, refactor, docs, test, chore, perf, ci, build
 - Scope: the module, component, or area affected
 - Description: imperative mood, lowercase, no full stop
@@ -35,28 +40,26 @@ Use conventional commit format: `type(scope): concise description`
 
 ```markdown
 ## Summary
+
 One-paragraph explanation of what this PR does and why.
 
 ## What changed
+
 - Bullet list of key changes (group by file/module where helpful)
 
 ## Why
+
 Explain the motivation. Link to issues where relevant (Closes #XX).
 
 ## How to test
+
 1. Step-by-step instructions to verify the changes
 2. Include any environment setup, seed data, or config needed
 3. Expected outcomes for each step
 
 ## Checklist
-- [ ] TypeScript strict — no `any`, no `as` casts without justification
-- [ ] No `console.log` left in production code
-- [ ] Tests added/updated for changed behaviour
-- [ ] API responses use `{ data, error, meta }` envelope (if API work)
-- [ ] Zod validation on all user inputs (if applicable)
-- [ ] British English in UI copy and comments
-- [ ] Conventional commit messages throughout
-- [ ] No secrets or credentials in diff
+
+<!-- Render the canonical PR checklist from `.claude/rules/git.md` § Pull requests, ticked where satisfied -->
 ```
 
 3. **Output** the title and body as a single copyable block
@@ -66,6 +69,7 @@ Explain the motivation. Link to issues where relevant (Closes #XX).
    ```
 
 ## Rules
+
 - Be specific about what changed — don't just repeat commit messages
 - The "Why" section should explain business/technical motivation, not just "because the code changed"
 - Test instructions should be concrete enough for someone unfamiliar with the feature

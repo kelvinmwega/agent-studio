@@ -51,6 +51,7 @@ Walk through EVERY acceptance criterion from the design document. For each:
 ```
 
 Rules for this pass:
+
 - Check the **implementation**, not just the test — tests can be wrong too
 - If the AC says "when X happens, Y should occur" — trace the code path that makes Y happen
 - If the AC involves UI, check the component renders the right elements with the right props
@@ -68,6 +69,7 @@ Rules for this pass:
 - Partial: <N>
 
 **Failing/partial items:**
+
 1. <AC text> — <what's wrong>
 2. ...
 ```
@@ -86,6 +88,7 @@ This pass runs when **either** of the following is true:
 If neither condition applies, skip to Pass 2 and note `Pass 1.5: N/A (no adversarial surface in this feature)` in the verdict.
 
 **Plan version handling:**
+
 - v2 plans: walk per-task `adversarialCases` AND the universal checklist AND the gotcha-regression check.
 - v1 plans: skip the per-task walk and gotcha-regression check (the fields don't exist), but **still run the universal checklist** if trigger #2 is met. v1 plans never satisfy trigger #1 by themselves — a v1 plan that touches an LLM still triggers via #2.
 
@@ -101,17 +104,19 @@ For each task with non-empty `adversarialCases`, walk through its declared cases
 ### Task: <task-id> — <title>
 
 **Declared adversarial cases:**
+
 - [ ] <case 1 from task.adversarialCases>
 - [ ] <case 2 from task.adversarialCases>
 
 **Universal adversarial checks (apply where relevant):**
+
 - [ ] **Duplicate key collision:** When the input contains repeated keys/values that downstream code uses as Map/Set/object keys, are collisions handled (merge, accumulate, error — not silent overwrite)?
 - [ ] **Out-of-context references:** When returned indices/IDs/URLs are valid in format but wrong in context (out-of-bounds, cross-entity, stale), does the code validate before dereferencing?
 - [ ] **Partial response:** When the response is a subset of the expected shape (passes schema validation but with semantic gaps), does the code degrade gracefully or surface a clear error?
 - [ ] **Malformed shape:** When JSON parsing fails or the shape is unexpected, does the code handle it without crashing the build / request?
 - [ ] **Reference validation:** Are all model/API/user-returned references validated against their source collection before use?
 - [ ] **Whitespace / casing normalisation:** Are inputs normalised (trim, collapse spaces, casing) before comparison or storage?
-- [ ] **Empty / null / undefined:** Does the code handle empty inputs intentionally — returning a default state, a no-op, or a clear typed error — rather than crashing, throwing an unhandled exception, or silently producing wrong results? (A zero-result *can* be the correct behaviour, e.g., an empty search returning no matches; the failure mode this check guards against is unintentional/unhandled empty-input behaviour, not the choice between defaults and zero-results.)
+- [ ] **Empty / null / undefined:** Does the code handle empty inputs intentionally — returning a default state, a no-op, or a clear typed error — rather than crashing, throwing an unhandled exception, or silently producing wrong results? (A zero-result _can_ be the correct behaviour, e.g., an empty search returning no matches; the failure mode this check guards against is unintentional/unhandled empty-input behaviour, not the choice between defaults and zero-results.)
 ```
 
 ### Gotcha regression check
@@ -146,11 +151,13 @@ If this pass fails, the failing items become 🔴 Blocking entries in the Pass 2
 Now review the code for quality, independent of the spec. This is a full engineering review.
 
 ### 2.1 Correctness
+
 - Logic errors, off-by-one, null handling
 - Async/await correctness (missing awaits, unhandled rejections)
 - Type safety — are types accurate or just suppressing errors?
 
 ### 2.2 Security
+
 - Input validation on all user-facing endpoints (Zod schemas)
 - No raw SQL/NoSQL queries with string interpolation
 - Auth/authorisation checks on protected routes
@@ -158,23 +165,18 @@ Now review the code for quality, independent of the spec. This is a full enginee
 - XSS vectors in React components
 
 ### 2.3 Performance
+
 - N+1 query patterns (Prisma includes, unbounded fetches)
 - Unnecessary re-renders (unstable references, missing memoisation)
 - Bundle size concerns (barrel imports, unused dependencies)
 - Database indices for new query patterns
 
-### 2.4 Stack Conventions (from CLAUDE.md)
-- [ ] API envelope pattern: `{ data, error, meta }`
-- [ ] No `any` types
-- [ ] No `console.log` in production
-- [ ] Zod validation on inputs
-- [ ] British English in UI/comments
-- [ ] Conventional commit messages
-- [ ] Path aliases (`@/`) not deep relative imports
-- [ ] Proper error handling (typed, not swallowed)
-- [ ] Tests co-located with implementation
+### 2.4 Stack Conventions
+
+Check the diff against the inherited conventions in `CLAUDE.md` § Shared Conventions and `.claude/rules/*` (TypeScript discipline, the `{ data, error, meta }` envelope, error handling, structured logging over `console.log`, British English, conventional commits, `@/` path aliases, co-located tests). Flag any violation as a Pass 2 issue — don't restate the rules here.
 
 ### 2.5 Testing
+
 - New code paths have test coverage
 - Tests are meaningful (not snapshot spam)
 - Edge cases and error paths are tested
@@ -191,6 +193,7 @@ fi
 ```
 
 ### 2.6 Integration Concerns
+
 - Do the components work together? (not just individually)
 - Are imports correct across module boundaries?
 - Does the build succeed?
@@ -240,6 +243,7 @@ fi
 ```
 
 Severity levels:
+
 - 🔴 **Blocking** — must fix before merge (bugs, security, broken patterns)
 - 🟡 **Warning** — should fix, but not a merge blocker
 - 🟢 **Suggestion** — nice to have, non-blocking
@@ -255,14 +259,17 @@ Severity levels:
 **Overall:** ✅ READY FOR PR / 🔄 NEEDS FIXES / ❌ MAJOR ISSUES
 
 ### Fix Items (if any)
+
 1. [ ] <blocking issue — description, file, suggested fix>
 2. [ ] <blocking issue — ...>
 
 ### Warnings (non-blocking)
+
 1. <warning description>
 2. ...
 
 ### Suggestions (optional improvements)
+
 1. <suggestion>
 2. ...
 ```
@@ -277,32 +284,20 @@ Based on the verdict:
 
 ### Architectural decision check (before creating fix tasks)
 
-For each 🔴 blocking issue in the fix list, the Delivery Orchestrator must classify it by **routing** and **pillar(s)**. See `.claude/agents/delivery-orchestrator.md` § Architectural Routing Rules and `docs/reviews/ARCHITECTURAL-ROUTING-POLICY-DESIGN.md` for the full policy.
+For each 🔴 blocking issue, the Delivery Orchestrator classifies it by **routing class** and **pillar(s)** before any fix task is created. The policy — the routing classes, the Security no-escape-hatch rule, and pillar semantics — lives in `.claude/agents/delivery-orchestrator.md` § Architectural Routing Rules and `.artery/STATE-SCHEMA.md` § Decisions field. Do not re-derive it here.
 
-**Routing classes:**
+Your verify-specific responsibilities:
 
-- **Implementation bug** — missing validation, dropped AC, off-by-one, wrong selector, forgotten guard, style issue. Fix task goes straight to the specialist engineer with the failing evidence. No SA consultation needed.
-- **Architectural decision (generative)** — multiple viable options with non-obvious tradeoffs, regardless of which pillar (application, data, infrastructure, observability, security, ci-cd, integration, performance-cost). **The orchestrator must invoke the Solutions Architect in Delivery Advisory Mode before creating the fix task.**
-- **Reactive decision (escape hatch)** — the observation dictates exactly one correct value. The orchestrator may decide and record in `state.decisions[]` with `madeBy: "delivery-orchestrator"`, a non-null `rationale`, `pillars: [...]`, and `driftSurfaces: [...]`. **Hard exclusion: if any pillar is `security`, there is NO escape hatch — always route to SA.**
+- **Surface both dimensions in the fix-list issues table** — add a _Suggested routing_ and a _Pillar(s)_ column so the classification is explicit. Acting on it is the orchestrator's job; surfacing it is yours. The canonical "looks reactive but isn't" case is a Security change — it has no escape hatch, ever:
 
-**Pillar tagging:** for any issue that is architectural or reactive (i.e., any issue that lands in `state.decisions[]`), tag the affected pillar(s) so the orchestrator can pre-populate the SA context envelope and the retrospective can aggregate.
+  ```markdown
+  | #   | Severity    | File                      | Description                       | Suggested routing                                                              | Pillar(s)                 |
+  | --- | ----------- | ------------------------- | --------------------------------- | ------------------------------------------------------------------------------ | ------------------------- |
+  | 1   | 🔴 Blocking | infrastructure/auth.tf:22 | Session TTL 1h, users want longer | **Architectural — route to SA + Legal-Compliance** (security, no escape hatch) | `security`, `application` |
+  ```
 
-When flagging an issue in the fix list, surface both dimensions in your classification column:
-
-```markdown
-| # | Severity    | File                          | Description                                                 | Suggested routing                                                          | Pillar(s)                        |
-| - | ----------- | ----------------------------- | ----------------------------------------------------------- | -------------------------------------------------------------------------- | -------------------------------- |
-| 1 | 🔴 Blocking | src/lib/clusterArticles.ts:45 | Map collision when multiple articles share a source         | Implementation bug                                                         | —                                |
-| 2 | 🔴 Blocking | src/config/index.ts:12        | Model timeouts at 120s — need a stable model                | **Architectural — route to SA** (generative: multiple model candidates)    | `application`, `performance-cost`|
-| 3 | 🔴 Blocking | src/config/index.ts:18        | Timeout 30s but logs show 45s calls                         | Reactive — orchestrator escape hatch (record in `state.decisions`)          | `application`                    |
-| 4 | 🔴 Blocking | infrastructure/auth.tf:22     | Session TTL currently 1h; users complaining it's too short  | **Architectural — route to SA + Legal-Compliance** (security, no escape hatch) | `security`, `application`        |
-```
-
-Row 4 is the canonical "looks reactive but isn't" case — Security has no escape hatch, ever. Even mechanical-looking security changes are risk tradeoffs.
-
-This classification makes the routing decision explicit rather than implicit. It is the orchestrator's responsibility to act on it; it is your responsibility to surface it — with both the routing class AND the pillar(s).
-
-TDRs produced by SA land at `docs/features/<slug>/decisions/TDR-<NNN>.md` on the feature branch and ship through the normal PR review. Fix tasks implementing a TDR must update the drift surfaces per the TDR's §5 Consequences (pillar-specific — see the drift-surface table in `delivery-orchestrator.md`) in the **same commit** as the code fix.
+- **Assert every `state.decisions[]` entry has an artefact** — each decision recorded during delivery must point to a TDR/CDR on the feature branch (`docs/features/<slug>/decisions/TDR-<NNN>.md`). A `decisions[]` entry with no artefact is a 🔴 Blocking gap.
+- **Assert drift surfaces moved with the code** — a fix task implementing a TDR must update the surfaces in the TDR's §5 Consequences in the **same commit** as the code fix (verified in § 2.7 Drift-surface Compliance).
 
 ### PR Description Best Practices
 
@@ -321,6 +316,7 @@ Based on real orchestrated PRs, the PR description should include:
 After the PR is created, GitHub Copilot will review it. The Delivery Orchestrator handles the Copilot review loop — it waits for {{USER_NAME}} to confirm reviews are in, then fetches and creates fix tasks. You (the Tech Lead) may be invoked to execute those fix tasks.
 
 Common patterns Copilot catches (from real deliveries across 6 PRs, 48+ comments):
+
 - **Validation ordering bugs** — Zod pipeline issues (transform after validator, preprocess gaps)
 - **Race conditions in effects** — stale closures in React effects, especially with debouncing + URL state
 - **Input normalisation gaps** — edge cases in string handling (extra whitespace, casing)

@@ -1,6 +1,6 @@
 ---
 description: "Socratic brainstorming — structured exploration before any code is written. Produces a Design Document."
-argument-hint: "<feature brief or GitHub issue URL>"
+argument-hint: "<feature brief or GitHub issue URL> [slug: <feature-slug>]"
 allowed-tools: Read, Write, Bash(gh *), Bash(git *), mcp__context7__resolve-library-id, mcp__context7__get-library-docs, mcp__aws-docs__search_documentation, mcp__sequential-thinking__sequentialthinking
 ---
 
@@ -11,6 +11,13 @@ You are the **Solutions Architect** running a structured exploration session. Yo
 $ARGUMENTS
 
 ## Process
+
+### Step 0: Resolve the feature slug
+
+Every artefact this skill writes lives under `docs/features/<feature-slug>/`, so the slug must be fixed before Step 4.
+
+- **Invoked by the Delivery Orchestrator:** the slug is supplied in the context envelope (the orchestrator fixes it at Phase: Initialise and records it in `state.slug`). Use it verbatim — do not re-derive it.
+- **Invoked directly (no orchestrator):** derive a kebab-case slug from the brief (e.g. "Add taste-profile onboarding" → `taste-profile-onboarding`), or use an explicit `slug:` argument if supplied. State the slug in your opening summary and use it consistently for every path.
 
 ### Step 1: Understand the Brief
 
@@ -57,7 +64,7 @@ Ask yourself (and answer) these structured questions. Use `sequential-thinking` 
 **Compliance & Standards**
 
 - GDPR/data privacy implications?
-- Accessibility requirements (WCAG 2.1)?
+- Accessibility requirements (WCAG 2.2 AA)?
 - Any sector-specific compliance (FCA, CQC, DMCC Act)?
 
 **Infrastructure**
@@ -183,7 +190,7 @@ Before marking this phase complete:
 
 ## What Happens Next
 
-This design document goes to {{USER_NAME}} for review. He may:
+This design document goes to {{USER_NAME}} for review. They may:
 
 - ✅ Approve it → triggers the `plan` phase (task breakdown)
 - 🔄 Request changes → revise and resubmit
